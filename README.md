@@ -40,7 +40,13 @@ git lfs install
 git clone --recurse-submodules <이 저장소 URL>
 ```
 
-- **UE:** `MiniCarTwin.uproject`를 열면 C++ 모듈을 빌드합니다.
+처음 한 번, gRPC 사전 빌드(약 68MB)를 설치합니다. SHA-256을 확인하고, git에는 넣지 않습니다.
+
+```bash
+python Plugins/TwinCore/Scripts/sync_third_party.py
+```
+
+- **UE:** `MiniCarTwin.uproject`를 열면 C++ 모듈을 빌드합니다. 게임을 실행하면 TwinBridge gRPC 서버가 `127.0.0.1:50051`에서 대기합니다.
 - **Python:**
 
 ```bash
@@ -49,9 +55,16 @@ uv sync
 uv run pytest
 ```
 
+- **종단 확인:** UE를 헤드리스로 띄워 gRPC 핸드셰이크를 하고 종료합니다.
+
+```bash
+uv run python tools/e2e_bridge.py
+```
+
 ## 상태
 
 - [x] 저장소·플러그인·Python 골격 (UE 5.8 빌드, 자동화 테스트, pytest)
+- [x] TwinBridge gRPC 서버 + Python 클라이언트 핸드셰이크 (`SimControl.GetInfo`)
 - [ ] 트랙 정의 (`track.json`)와 레이아웃 변형
 - [ ] 자동 레이블링 생성기
 - [ ] 학습·홀드아웃 일반화 평가
