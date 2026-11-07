@@ -1,0 +1,34 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "MiniCar Twin: UE5 autonomous mini-car digital twin for auto-labeled synthetic data and scenario-based closed-loop evaluation.",
+	"Modules": [
+		{
+			"Name": "MiniCarTwin",
+			"Type": "Runtime",
+			"LoadingPhase": "Default",
+			"AdditionalDependencies": [
+				"Engine"
+			]
+		}
+	],
+	"Plugins": [
+		{
+			"Name": "TwinSensors",
+			"Enabled": true
+		},
+		{
+			"Name": "TwinBridge",
+			"Enabled": true
+		},
+		{
+			"Name": "TwinVehicle",
+			"Enabled": true
+		},
+		{
+			"Name": "TwinScenario",
+			"Enabled": true
+		}
+	]
+}

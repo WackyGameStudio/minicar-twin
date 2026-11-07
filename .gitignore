@@ -1,0 +1,30 @@
+# Unreal build output and caches
+Binaries/
+DerivedDataCache/
+Intermediate/
+Saved/
+
+# IDE / generated project files
+.vs/
+.vscode/
+.idea/
+*.sln
+*.VC.db
+*.opensdf
+*.opendb
+*.sdf
+*.suo
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/
+
+# Data, training runs, model weights (tracked by manifest only)
+data/
+runs/
+outputs/
+*.pt
+*.onnx

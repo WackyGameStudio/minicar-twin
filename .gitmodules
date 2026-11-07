@@ -1,0 +1,3 @@
+[submodule "Plugins/TwinCore"]
+	path = Plugins/TwinCore
+	url = ../twin-core.git
