@@ -2,7 +2,7 @@
 	"FileVersion": 3,
 	"EngineAssociation": "5.8",
 	"Category": "",
-	"Description": "MiniCar Twin: UE5 autonomous mini-car digital twin for auto-labeled synthetic data and scenario-based closed-loop evaluation.",
+	"Description": "MiniCar Twin: UE5 autonomous mini-car simulation testbed for auto-labeled synthetic data, generalization to unseen environments, and scenario-based closed-loop evaluation.",
 	"Modules": [
 		{
 			"Name": "MiniCarTwin",
