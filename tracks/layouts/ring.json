@@ -1,0 +1,62 @@
+{
+  "format": "minicar-track",
+  "format_version": 1,
+  "id": "ring",
+  "description": "Original MiniCar Twin layout: two-lane rounded-rectangle loop, signalised crosswalk on the south straight, stop-sign line on the north straight.",
+  "frame": "Right-handed track frame in metres: x east, y north, z up, origin at the mat centre. Headings and yaw in degrees, counter-clockwise from +x. Lateral offsets are positive to the left of the direction of travel.",
+  "mat": {
+    "size": [8.0, 6.0],
+    "px_per_m": 512
+  },
+  "arena": {
+    "wall_height": 0.25,
+    "wall_thickness": 0.04
+  },
+  "roads": [
+    {
+      "id": "main",
+      "closed": true,
+      "start": { "x": -2.0, "y": -2.0, "heading_deg": 0.0 },
+      "segments": [
+        { "type": "line", "length": 4.0 },
+        { "type": "arc", "radius": 1.0, "angle_deg": 90.0 },
+        { "type": "line", "length": 2.0 },
+        { "type": "arc", "radius": 1.0, "angle_deg": 90.0 },
+        { "type": "line", "length": 4.0 },
+        { "type": "arc", "radius": 1.0, "angle_deg": 90.0 },
+        { "type": "line", "length": 2.0 },
+        { "type": "arc", "radius": 1.0, "angle_deg": 90.0 }
+      ],
+      "lane_width": 0.40,
+      "shoulder": 0.05,
+      "markings": [
+        {
+          "id": "center",
+          "kind": "center",
+          "offset": 0.0,
+          "width": 0.025,
+          "dash": 0.15,
+          "gap": 0.15,
+          "solid": [[1.20, 3.00], [10.00, 11.40]]
+        },
+        { "id": "edge_right", "kind": "edge", "offset": -0.40, "width": 0.025 },
+        { "id": "edge_left", "kind": "edge", "offset": 0.40, "width": 0.025 }
+      ]
+    }
+  ],
+  "stop_lines": [
+    { "id": "stop_signal", "road": "main", "s": 2.20, "width": 0.04, "lanes": "right" },
+    { "id": "stop_signal_opposite", "road": "main", "s": 2.90, "width": 0.04, "lanes": "left" },
+    { "id": "stop_sign", "road": "main", "s": 11.00, "width": 0.04, "lanes": "right" }
+  ],
+  "crosswalks": [
+    { "id": "crosswalk_south", "road": "main", "s": 2.55, "length": 0.30, "stripe_width": 0.045, "stripe_gap": 0.045 }
+  ],
+  "props": [
+    { "id": "signal_south", "type": "traffic_light", "road": "main", "s": 2.20, "lateral": -0.58, "yaw_deg": 180.0, "stop_line": "stop_signal" },
+    { "id": "signal_south_opposite", "type": "traffic_light", "road": "main", "s": 2.90, "lateral": 0.58, "yaw_deg": 0.0, "stop_line": "stop_signal_opposite" },
+    { "id": "stop_sign_north", "type": "sign_stop", "road": "main", "s": 11.00, "lateral": -0.58, "yaw_deg": 180.0, "stop_line": "stop_sign" },
+    { "id": "sign_left_east", "type": "sign_left", "road": "main", "s": 6.80, "lateral": -0.58, "yaw_deg": 180.0 }
+  ],
+  "spawn": { "road": "main", "s": 0.40, "lateral": -0.20, "yaw_deg": 0.0 }
+}

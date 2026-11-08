@@ -1,0 +1,16 @@
+{
+  "format": "minicar-track-style",
+  "format_version": 1,
+  "id": "default",
+  "description": "Baseline print: dark asphalt, muted green surround, white edge and stop lines, yellow centre line.",
+  "seed": 1,
+  "mottle_scale_m": 0.25,
+  "paints": {
+    "ground": { "color": [96, 118, 92], "grain": 5.0, "mottle": 8.0 },
+    "road": { "color": [62, 64, 68], "grain": 7.0, "mottle": 5.0 },
+    "edge": { "color": [228, 228, 222], "grain": 4.0, "mottle": 3.0 },
+    "center": { "color": [226, 176, 40], "grain": 4.0, "mottle": 3.0 },
+    "stop_line": { "color": [228, 228, 222], "grain": 4.0, "mottle": 3.0 },
+    "crosswalk": { "color": [228, 228, 222], "grain": 4.0, "mottle": 3.0 }
+  }
+}

@@ -1,0 +1,388 @@
+#include "Track/TrackBuilder.h"
+
+#include "Camera/CameraComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/Texture2D.h"
+#include "HAL/FileManager.h"
+#include "Materials/Material.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "MiniCarTwin.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "Misc/Paths.h"
+#include "ProceduralMeshComponent.h"
+#include "Track/TrackTexture.h"
+#include "TwinFrames.h"
+#include "TwinJson.h"
+
+namespace
+{
+	const TCHAR* MatMaterialPath = TEXT("/Game/TwinTrack/Materials/M_TrackMat.M_TrackMat");
+	const TCHAR* ProxyMaterialPath = TEXT("/Game/TwinTrack/Materials/M_Proxy.M_Proxy");
+	const TCHAR* FallbackProxyMaterialPath = TEXT("/Engine/BasicShapes/BasicShapeMaterial.BasicShapeMaterial");
+
+	UStaticMesh* EngineMesh(const TCHAR* Name)
+	{
+		return LoadObject<UStaticMesh>(nullptr, *FString::Printf(TEXT("/Engine/BasicShapes/%s.%s"), Name, Name));
+	}
+
+	namespace Colors
+	{
+		const FLinearColor Pole(0.18f, 0.18f, 0.19f);
+		const FLinearColor Housing(0.04f, 0.04f, 0.045f);
+		const FLinearColor LampRed(0.9f, 0.04f, 0.03f);
+		const FLinearColor LampGreen(0.05f, 0.75f, 0.2f);
+		const FLinearColor SignRed(0.62f, 0.03f, 0.03f);
+		const FLinearColor SignBlue(0.02f, 0.12f, 0.55f);
+		const FLinearColor Hazard(0.95f, 0.35f, 0.02f);
+		const FLinearColor Car(0.05f, 0.2f, 0.6f);
+	}
+}
+
+ATrackBuilder::ATrackBuilder()
+{
+	PrimaryActorTick.bCanEverTick = false;
+
+	TrackRoot = CreateDefaultSubobject<USceneComponent>(TEXT("TrackRoot"));
+	TrackRoot->SetMobility(EComponentMobility::Movable);
+	RootComponent = TrackRoot;
+
+	OverviewCamera = CreateDefaultSubobject<UCameraComponent>(TEXT("OverviewCamera"));
+	OverviewCamera->SetupAttachment(TrackRoot);
+	OverviewCamera->SetRelativeLocation(FVector(0.0, 0.0, 1000.0));
+	OverviewCamera->SetRelativeRotation(FRotator(-90.0, -90.0, 0.0)); // looking down, track +y (north) up on screen
+	OverviewCamera->SetFieldOfView(60.0f);
+
+	MatMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(MatMaterialPath));
+	ProxyMaterial = TSoftObjectPtr<UMaterialInterface>(FSoftObjectPath(ProxyMaterialPath));
+}
+
+void ATrackBuilder::PostInitializeComponents()
+{
+	Super::PostInitializeComponents();
+	if (const UWorld* World = GetWorld(); World && World->IsGameWorld())
+	{
+		Rebuild();
+	}
+}
+
+void ATrackBuilder::ApplyCommandLine()
+{
+	if (bCommandLineApplied)
+	{
+		return;
+	}
+	bCommandLineApplied = true;
+	const UWorld* World = GetWorld();
+	if (!World || !World->IsGameWorld())
+	{
+		return;
+	}
+	FString Value;
+	if (FParse::Value(FCommandLine::Get(), TEXT("TrackLayout="), Value))
+	{
+		LayoutFile = Value.EndsWith(TEXT(".json")) ? Value : FString::Printf(TEXT("tracks/layouts/%s.json"), *Value);
+	}
+	if (FParse::Value(FCommandLine::Get(), TEXT("TrackStyle="), Value))
+	{
+		StyleId = Value;
+	}
+}
+
+bool ATrackBuilder::EnsureLoaded()
+{
+	if (bLoaded)
+	{
+		return true;
+	}
+	ApplyCommandLine();
+	const FString Path = TwinPaths::ResolveProjectPath(LayoutFile);
+	FString Error;
+	if (!FTrackDefinition::LoadFromFile(Path, Track, Error))
+	{
+		Status = Error;
+		UE_LOG(LogMiniCarTwin, Error, TEXT("Track layout failed to load:\n%s"), *Error);
+		return false;
+	}
+	if (!GetActorScale3D().Equals(FVector::OneVector))
+	{
+		UE_LOG(LogMiniCarTwin, Warning, TEXT("%s is scaled; the track frame assumes an unscaled actor"), *GetName());
+	}
+	ActiveStyleId = StyleId;
+	bLoaded = true;
+	return true;
+}
+
+void ATrackBuilder::Rebuild()
+{
+	ClearBuilt();
+	bLoaded = false;
+	bBuilt = false;
+	Status.Reset();
+	if (!EnsureLoaded())
+	{
+		return;
+	}
+
+	BuildFloorAndWalls();
+	BuildMat();
+	BuildProps();
+	PlaceOverviewCamera();
+	bBuilt = true;
+	if (Status.IsEmpty())
+	{
+		Status = TEXT("ok");
+	}
+	UE_LOG(LogMiniCarTwin, Log, TEXT("Track '%s' / style '%s' built from %s: %d road(s), %d prop(s). Status: %s"),
+		*Track.Id, *ActiveStyleId, *TwinPaths::ProjectRelative(Track.SourcePath), Track.Roads.Num(), Track.Props.Num(), *Status);
+}
+
+void ATrackBuilder::ClearBuilt()
+{
+	for (UActorComponent* Component : BuiltComponents)
+	{
+		if (IsValid(Component))
+		{
+			RemoveInstanceComponent(Component);
+			Component->DestroyComponent();
+		}
+	}
+	BuiltComponents.Reset();
+}
+
+void ATrackBuilder::AddWarning(const FString& Message)
+{
+	UE_LOG(LogMiniCarTwin, Warning, TEXT("Track: %s"), *Message);
+	Status = Status.IsEmpty() ? Message : Status + TEXT("; ") + Message;
+}
+
+UMaterialInterface* ATrackBuilder::ResolveProxyMaterial()
+{
+	if (!CachedProxyMaterial)
+	{
+		CachedProxyMaterial = ProxyMaterial.LoadSynchronous();
+		if (!CachedProxyMaterial)
+		{
+			CachedProxyMaterial = LoadObject<UMaterialInterface>(nullptr, FallbackProxyMaterialPath);
+		}
+	}
+	return CachedProxyMaterial;
+}
+
+UStaticMeshComponent* ATrackBuilder::AddMesh(UStaticMesh* Mesh, const FTransform& Relative, const FLinearColor& Color, const FName& Name)
+{
+	if (!Mesh)
+	{
+		return nullptr;
+	}
+	UStaticMeshComponent* Component = NewObject<UStaticMeshComponent>(this, MakeUniqueObjectName(this, UStaticMeshComponent::StaticClass(), Name), RF_Transient);
+	Component->SetMobility(EComponentMobility::Movable);
+	Component->SetStaticMesh(Mesh);
+	Component->SetupAttachment(TrackRoot);
+	Component->SetRelativeTransform(Relative);
+	Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+	if (UMaterialInterface* Base = ResolveProxyMaterial())
+	{
+		UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, Component);
+		Material->SetVectorParameterValue(TEXT("Color"), Color);
+		Component->SetMaterial(0, Material);
+	}
+	Component->RegisterComponent();
+	AddInstanceComponent(Component);
+	BuiltComponents.Add(Component);
+	return Component;
+}
+
+void ATrackBuilder::BuildFloorAndWalls()
+{
+	// floor slightly below the mat so they never z-fight
+	AddMesh(EngineMesh(TEXT("Plane")), FTransform(FRotator::ZeroRotator, FVector(0.0, 0.0, -0.5), FVector(FloorSize, FloorSize, 1.0)), FloorColor, TEXT("Floor"));
+
+	// BasicShapes cube is 1 m, so the scale is the size in metres; inner wall faces sit on the mat edges
+	const double W = Track.MatSize.X, H = Track.MatSize.Y, T = Track.WallThickness, Height = Track.WallHeight;
+	struct FWall
+	{
+		double X, Y, SizeX, SizeY;
+		const TCHAR* Name;
+	};
+	const FWall Walls[] = {
+		{0.0, 0.5 * H + 0.5 * T, W + 2.0 * T, T, TEXT("WallNorth")},
+		{0.0, -0.5 * H - 0.5 * T, W + 2.0 * T, T, TEXT("WallSouth")},
+		{0.5 * W + 0.5 * T, 0.0, T, H, TEXT("WallEast")},
+		{-0.5 * W - 0.5 * T, 0.0, T, H, TEXT("WallWest")},
+	};
+	UStaticMesh* Cube = EngineMesh(TEXT("Cube"));
+	for (const FWall& Wall : Walls)
+	{
+		AddMesh(Cube, FTransform(FRotator::ZeroRotator, TwinFrames::RosToUePosition(FVector(Wall.X, Wall.Y, 0.5 * Height)), FVector(Wall.SizeX, Wall.SizeY, Height)),
+			WallColor, Wall.Name);
+	}
+}
+
+void ATrackBuilder::BuildMat()
+{
+	const double HalfW = 50.0 * Track.MatSize.X;
+	const double HalfH = 50.0 * Track.MatSize.Y;
+
+	UProceduralMeshComponent* Mesh = NewObject<UProceduralMeshComponent>(this, TEXT("Mat"), RF_Transient);
+	Mesh->SetMobility(EComponentMobility::Movable);
+	Mesh->SetupAttachment(TrackRoot);
+	Mesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+
+	// UE local (X, Y) = (100 x, -100 y): the texture's top-left pixel (north-west corner) is UE (-HalfW, -HalfH).
+	const TArray<FVector> Vertices = {FVector(-HalfW, -HalfH, 0.0), FVector(HalfW, -HalfH, 0.0), FVector(HalfW, HalfH, 0.0), FVector(-HalfW, HalfH, 0.0)};
+	const TArray<int32> Triangles = {0, 3, 1, 1, 3, 2}; // counter-clockwise seen from +Z in UE's left-handed frame: faces up
+	TArray<FVector> Normals;
+	Normals.Init(FVector::UpVector, 4);
+	const TArray<FVector2D> UVs = {FVector2D(0.0, 0.0), FVector2D(1.0, 0.0), FVector2D(1.0, 1.0), FVector2D(0.0, 1.0)};
+	TArray<FProcMeshTangent> Tangents;
+	Tangents.Init(FProcMeshTangent(1.0f, 0.0f, 0.0f), 4);
+	Mesh->CreateMeshSection(0, Vertices, Triangles, Normals, UVs, TArray<FColor>(), Tangents, false);
+	Mesh->RegisterComponent();
+	AddInstanceComponent(Mesh);
+	BuiltComponents.Add(Mesh);
+
+	UMaterialInterface* Base = MatMaterial.LoadSynchronous();
+	if (!Base)
+	{
+		AddWarning(TEXT("mat material missing; run Scripts/Editor/create_track_assets.py"));
+		Base = UMaterial::GetDefaultMaterial(MD_Surface);
+	}
+	UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, Mesh);
+	Mesh->SetMaterial(0, Material);
+
+	const FString BakeDir = TwinPaths::ResolveProjectPath(FPaths::Combine(BakedTracksDir, Track.Id, ActiveStyleId));
+	const FString TexturePath = FPaths::Combine(BakeDir, TEXT("mat_rgb.png"));
+	if (!FPaths::FileExists(TexturePath))
+	{
+		AddWarning(FString::Printf(TEXT("mat texture not baked; in python/ run: uv run python -m minicar_twin.track bake --layout %s --style %s"), *Track.Id, *ActiveStyleId));
+		return;
+	}
+	CheckBake(BakeDir);
+
+	const FString Key = FString::Printf(TEXT("%s|%lld"), *TexturePath, IFileManager::Get().GetTimeStamp(*TexturePath).GetTicks());
+	if (!MatTexture || Key != MatTextureKey)
+	{
+		const double Started = FPlatformTime::Seconds();
+		FString Error;
+		MatTexture = MiniCarTrackTexture::LoadPng(TexturePath, true, Error);
+		MatTextureKey = MatTexture ? Key : FString();
+		if (!MatTexture)
+		{
+			AddWarning(Error);
+			return;
+		}
+		UE_LOG(LogMiniCarTwin, Log, TEXT("Loaded mat texture %s (%dx%d, %d mips) in %.2f s"), *TwinPaths::ProjectRelative(TexturePath),
+			MatTexture->GetSizeX(), MatTexture->GetSizeY(), MatTexture->GetNumMips(), FPlatformTime::Seconds() - Started);
+	}
+	Material->SetTextureParameterValue(TEXT("BaseTexture"), MatTexture);
+}
+
+void ATrackBuilder::CheckBake(const FString& BakeDir)
+{
+	const FString BakePath = FPaths::Combine(BakeDir, TEXT("bake.json"));
+	FTwinJsonReader Reader(TwinPaths::ProjectRelative(BakePath));
+	const TSharedPtr<FJsonObject> Root = Reader.LoadFile(BakePath);
+	if (!Root.IsValid())
+	{
+		AddWarning(Reader.ErrorSummary());
+		return;
+	}
+	const FString BakedSha1 = Reader.String(Reader.Object(Root, TEXT("layout"), TEXT("$")), TEXT("sha1"), TEXT("$.layout"), FString());
+	if (!BakedSha1.Equals(Track.SourceSha1, ESearchCase::IgnoreCase))
+	{
+		AddWarning(TEXT("mat texture is stale: the layout changed after it was baked (re-run the bake)"));
+	}
+}
+
+void ATrackBuilder::BuildProps()
+{
+	UStaticMesh* Cube = EngineMesh(TEXT("Cube"));
+	UStaticMesh* Cylinder = EngineMesh(TEXT("Cylinder"));
+	UStaticMesh* Sphere = EngineMesh(TEXT("Sphere"));
+
+	for (const FTrackProp& Prop : Track.Props)
+	{
+		FTrackPose2D Pose;
+		if (!Track.Resolve(Prop.Placement, Pose))
+		{
+			continue;
+		}
+		// prop frame: X faces the traffic it is meant for, Z up; parts in centimetres, scale in metres (BasicShapes are 1 m)
+		const FTransform PropToTrack = TwinFrames::RosPlanarToUeTransform(Pose.X, Pose.Y, Pose.Heading);
+		auto Part = [&](UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& Scale, const FLinearColor& Color, const TCHAR* Suffix)
+		{
+			AddMesh(Mesh, FTransform(Rotation, Location, Scale) * PropToTrack, Color, FName(*FString::Printf(TEXT("%s_%s"), *Prop.Id, Suffix)));
+		};
+
+		if (Prop.Type == TEXT("traffic_light"))
+		{
+			Part(Cylinder, FVector(0.0, 0.0, 17.5), FRotator::ZeroRotator, FVector(0.024, 0.024, 0.35), Colors::Pole, TEXT("Pole"));
+			Part(Cube, FVector(0.0, 0.0, 41.5), FRotator::ZeroRotator, FVector(0.04, 0.06, 0.13), Colors::Housing, TEXT("Housing"));
+			Part(Sphere, FVector(2.2, 0.0, 44.5), FRotator::ZeroRotator, FVector(0.04), Colors::LampRed, TEXT("LampRed"));
+			Part(Sphere, FVector(2.2, 0.0, 38.5), FRotator::ZeroRotator, FVector(0.04), Colors::LampGreen, TEXT("LampGreen"));
+		}
+		else if (Prop.Type == TEXT("sign_stop") || Prop.Type == TEXT("sign_left"))
+		{
+			const FLinearColor Face = Prop.Type == TEXT("sign_stop") ? Colors::SignRed : Colors::SignBlue;
+			Part(Cylinder, FVector(0.0, 0.0, 14.0), FRotator::ZeroRotator, FVector(0.016, 0.016, 0.28), Colors::Pole, TEXT("Pole"));
+			Part(Cylinder, FVector(1.0, 0.0, 36.0), FRotator(90.0, 0.0, 0.0), FVector(0.16, 0.16, 0.01), Face, TEXT("Face"));
+		}
+		else if (Prop.Type == TEXT("hazard"))
+		{
+			Part(Cube, FVector(0.0, 0.0, 5.0), FRotator::ZeroRotator, FVector(0.10), Colors::Hazard, TEXT("Body"));
+		}
+		else if (Prop.Type == TEXT("car"))
+		{
+			Part(Cube, FVector(0.0, 0.0, 9.0), FRotator::ZeroRotator, FVector(0.44, 0.20, 0.12), Colors::Car, TEXT("Body"));
+		}
+		else
+		{
+			AddWarning(FString::Printf(TEXT("prop '%s' has unknown type '%s'"), *Prop.Id, *Prop.Type));
+		}
+	}
+}
+
+void ATrackBuilder::PlaceOverviewCamera()
+{
+	const double Fov = 60.0;
+	const double Aspect = 16.0 / 9.0;
+	const double Margin = 0.4;
+	const double TanHalf = FMath::Tan(FMath::DegreesToRadians(0.5 * Fov));
+	const double Height = FMath::Max((0.5 * Track.MatSize.X + Margin) / TanHalf, (0.5 * Track.MatSize.Y + Margin) / (TanHalf / Aspect));
+	OverviewCamera->SetFieldOfView(Fov);
+	OverviewCamera->SetRelativeLocation(FVector(0.0, 0.0, Height * TwinFrames::CentimetersPerMeter));
+}
+
+FTransform ATrackBuilder::TrackPoseToWorld(const FTrackPose2D& Pose, double Z) const
+{
+	return TwinFrames::RosPlanarToUeTransform(Pose.X, Pose.Y, Pose.Heading, Z) * GetActorTransform();
+}
+
+bool ATrackBuilder::GetSpawnPose(FTrackPose2D& OutPose) const
+{
+	return bLoaded && Track.Resolve(Track.Spawn, OutPose);
+}
+
+FTransform ATrackBuilder::GetSpawnTransform() const
+{
+	FTrackPose2D Pose;
+	return GetSpawnPose(Pose) ? TrackPoseToWorld(Pose) : GetActorTransform();
+}
+
+bool ATrackBuilder::IsInsideArena(const FTrackPose2D& Pose, double Front, double Rear, double HalfWidth) const
+{
+	const double C = FMath::Cos(Pose.Heading), S = FMath::Sin(Pose.Heading);
+	const FVector2D Corners[] = {{Front, HalfWidth}, {Front, -HalfWidth}, {-Rear, HalfWidth}, {-Rear, -HalfWidth}};
+	for (const FVector2D& Corner : Corners)
+	{
+		const double X = Pose.X + Corner.X * C - Corner.Y * S;
+		const double Y = Pose.Y + Corner.X * S + Corner.Y * C;
+		if (!Track.IsInsideMat(X, Y))
+		{
+			return false;
+		}
+	}
+	return true;
+}

@@ -1,15 +1,22 @@
-# Unreal build output and caches
+# Unreal build output and caches (also matches Plugins/*/Binaries, Plugins/*/Intermediate)
 Binaries/
 DerivedDataCache/
 Intermediate/
 Saved/
+# Baked lighting data: the scene is fully dynamic, rebuild instead of committing
+*_BuiltData.uasset
+# Personal sandbox folders created by the editor
+/Content/Developers/
 
 # IDE / generated project files
 .vs/
 .vscode/
 .idea/
+.vsconfig
+*.code-workspace
 *.sln
 *.VC.db
+*.VC.opendb
 *.opensdf
 *.opendb
 *.sdf
@@ -18,13 +25,32 @@ Saved/
 # Python
 .venv/
 __pycache__/
-*.pyc
+*.py[cod]
 .pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.ipynb_checkpoints/
 *.egg-info/
+.coverage
+htmlcov/
 
-# Data, training runs, model weights (tracked by manifest only)
-data/
+# Generated data, training runs, model weights (reproduced from configs; results are tracked as metadata)
+/data/
 runs/
 outputs/
+wandb/
+mlruns/
 *.pt
 *.onnx
+*.engine
+*.ckpt
+*.safetensors
+
+# Source-art leftovers
+*.blend1
+*.blend2
+
+# OS clutter
+Thumbs.db
+desktop.ini
+.DS_Store

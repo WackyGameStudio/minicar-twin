@@ -11,14 +11,19 @@ public class MiniCarTwin : ModuleRules
 			"Core",
 			"CoreUObject",
 			"Engine",
-			"InputCore"
+			"InputCore",
+			"TwinCommon",
+			"TwinSensors",
+			"TwinVehicle"
 		});
 
 		PrivateDependencyModuleNames.AddRange(new string[]
 		{
-			"TwinSensors",
+			"ImageCore",
+			"Json",
+			"ProceduralMeshComponent",
+			"RenderCore",
 			"TwinBridge",
-			"TwinVehicle",
 			"TwinScenario"
 		});
 	}

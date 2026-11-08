@@ -1,0 +1,47 @@
+{
+  "format": "minicar-vehicle",
+  "format_version": 1,
+  "id": "minicar_v0",
+  "description": "1/10-scale front-steer car with one forward camera. Proxy body until the real model is in.",
+  "frame": "base_link: rear-axle centre on the ground; x forward, y left, z up. Metres and degrees; camera +pitch looks down.",
+  "body": {
+    "length": 0.44,
+    "width": 0.17,
+    "height": 0.08,
+    "rear_overhang": 0.08,
+    "ground_clearance": 0.045,
+    "wheel_radius": 0.035,
+    "wheel_width": 0.03,
+    "track_width": 0.19
+  },
+  "dynamics": {
+    "model": "bicycle",
+    "wheelbase": 0.26,
+    "max_steer_deg": 28.0,
+    "max_steer_rate_deg_s": 360.0,
+    "max_speed": 2.0,
+    "max_reverse_speed": 0.6,
+    "max_accel": 2.0,
+    "max_decel": 4.0,
+    "step_hz": 200
+  },
+  "cameras": [
+    {
+      "name": "front",
+      "image": { "width": 640, "height": 480 },
+      "intrinsics": { "fx": 320.0, "fy": 320.0, "cx": 320.0, "cy": 240.0 },
+      "distortion": { "model": "plumb_bob", "coeffs": [0.0, 0.0, 0.0, 0.0, 0.0] },
+      "mount": { "x": 0.34, "y": 0.0, "z": 0.16, "roll_deg": 0.0, "pitch_deg": 20.0, "yaw_deg": 0.0 }
+    }
+  ],
+  "manual": {
+    "forward_speed": 1.0,
+    "reverse_speed": 0.4
+  },
+  "autopilot": {
+    "lateral_offset": -0.20,
+    "lookahead_min": 0.35,
+    "lookahead_gain": 0.3,
+    "cruise_speed": 0.8
+  }
+}

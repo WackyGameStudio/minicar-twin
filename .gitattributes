@@ -1,17 +1,55 @@
 * text=auto
 
-# Unreal assets and binary sources -> Git LFS
+# Line endings that must not depend on the OS checking out the repo
+# (track / vehicle JSON is hashed byte-for-byte to detect stale bakes)
+*.json text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+# Unreal assets -> Git LFS
 *.uasset filter=lfs diff=lfs merge=lfs -text
 *.umap filter=lfs diff=lfs merge=lfs -text
-*.fbx filter=lfs diff=lfs merge=lfs -text
+
+# Binary sources -> Git LFS
+# images
 *.png filter=lfs diff=lfs merge=lfs -text
 *.jpg filter=lfs diff=lfs merge=lfs -text
+*.jpeg filter=lfs diff=lfs merge=lfs -text
+*.gif filter=lfs diff=lfs merge=lfs -text
 *.tga filter=lfs diff=lfs merge=lfs -text
+*.bmp filter=lfs diff=lfs merge=lfs -text
+*.tif filter=lfs diff=lfs merge=lfs -text
+*.tiff filter=lfs diff=lfs merge=lfs -text
+*.dds filter=lfs diff=lfs merge=lfs -text
+*.psd filter=lfs diff=lfs merge=lfs -text
 *.exr filter=lfs diff=lfs merge=lfs -text
 *.hdr filter=lfs diff=lfs merge=lfs -text
+# 3D
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.obj filter=lfs diff=lfs merge=lfs -text
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.abc filter=lfs diff=lfs merge=lfs -text
+*.usdc filter=lfs diff=lfs merge=lfs -text
+*.usdz filter=lfs diff=lfs merge=lfs -text
+# audio, video, fonts
 *.wav filter=lfs diff=lfs merge=lfs -text
+*.ogg filter=lfs diff=lfs merge=lfs -text
+*.mp3 filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
+*.mov filter=lfs diff=lfs merge=lfs -text
+*.ttf filter=lfs diff=lfs merge=lfs -text
+*.otf filter=lfs diff=lfs merge=lfs -text
+
+# Downloaded / original asset sources (FBX, glTF + .bin, textures ...): everything under SourceArt/ goes to LFS,
+# except the licence and readme texts, which stay readable in plain git
+SourceArt/** filter=lfs diff=lfs merge=lfs -text
+SourceArt/**/*.txt !filter !diff !merge text
+SourceArt/**/*.md !filter !diff !merge text
 
 # Documentation images stay in plain git (readable in mirrors)
 docs/**/*.png -filter -diff -merge binary
 docs/**/*.jpg -filter -diff -merge binary
+docs/**/*.jpeg -filter -diff -merge binary
 docs/**/*.gif -filter -diff -merge binary
