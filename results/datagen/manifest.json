@@ -1,0 +1,47 @@
+{
+  "train_base": {
+    "frames": 240,
+    "seed": 101,
+    "class_counts": {
+      "traffic_light_red": 36,
+      "traffic_light_green": 31,
+      "sign_stop": 54,
+      "hazard": 100
+    },
+    "rgb_mean_luma_range": [
+      125.64,
+      162.93
+    ],
+    "dataset_sha256": "657027b2797708cdbfc2d12c65f7fc85bc1f8bae07475b9c8e8bbf1c32c42f85"
+  },
+  "train_dr": {
+    "frames": 340,
+    "seed": 202,
+    "class_counts": {
+      "traffic_light_red": 45,
+      "traffic_light_green": 44,
+      "sign_stop": 79,
+      "hazard": 117
+    },
+    "rgb_mean_luma_range": [
+      73.69,
+      179.16
+    ],
+    "dataset_sha256": "93bf59a6facb7d48f43ea3457c79fda7650706e3b252676958fe7c9a2760b49a"
+  },
+  "holdout_eval": {
+    "frames": 120,
+    "seed": 303,
+    "class_counts": {
+      "traffic_light_red": 14,
+      "traffic_light_green": 10,
+      "sign_stop": 32,
+      "hazard": 46
+    },
+    "rgb_mean_luma_range": [
+      75.75,
+      151.07
+    ],
+    "dataset_sha256": "b5608d2c21a38e757e4bc877350e5f8d5ff7a9c8b9dd8682bbb099c05b0d5565"
+  }
+}

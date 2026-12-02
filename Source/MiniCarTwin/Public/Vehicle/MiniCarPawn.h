@@ -10,8 +10,10 @@ class ATrackBuilder;
 class APlayerController;
 class UCameraComponent;
 class UMaterialInterface;
+class USceneCaptureComponent2D;
 class USpringArmComponent;
 class UStaticMeshComponent;
+class UTextureRenderTarget2D;
 class UTwinVehicleMovementComponent;
 
 UENUM(BlueprintType)
@@ -79,6 +81,18 @@ public:
 	/** Distance driven along the road reference line since spawn (m, negative when reversing). */
 	double GetProgress() const { return Progress; }
 
+	/** Adjust front camera and scene capture pitch (deg, positive = pitched downward). */
+	void SetFrontCameraPitchDeg(double PitchDeg);
+
+	/** Immediately place the car at (X, Y, Yaw) in the track frame with zero velocity/steering. */
+	void SetPoseImmediate(double X, double Y, double Yaw);
+
+	/** Sync wheel meshes and road progress after stepping movement externally. */
+	void SyncVisualsAfterStep();
+
+	/** Capture the front camera into tightly packed 8-bit RGB bytes (Width * Height * 3). */
+	bool CaptureFrontRgb(int32& OutWidth, int32& OutHeight, TArray<uint8>& OutRgb);
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -108,6 +122,12 @@ protected:
 
 	UPROPERTY(VisibleAnywhere, Category = "MiniCar")
 	TObjectPtr<UCameraComponent> FrontCamera;
+
+	UPROPERTY(VisibleAnywhere, Category = "MiniCar")
+	TObjectPtr<USceneCaptureComponent2D> FrontCapture;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextureRenderTarget2D> FrontRenderTarget;
 
 	UPROPERTY(VisibleAnywhere, Category = "MiniCar")
 	TObjectPtr<USpringArmComponent> ChaseArm;

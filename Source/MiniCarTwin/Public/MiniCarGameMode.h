@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Track/MiniCarReferee.h"
 #include "Vehicle/MiniCarPawn.h"
 #include "MiniCarGameMode.generated.h"
 
@@ -31,7 +32,13 @@ public:
 
 private:
 	ATrackBuilder* FindTrack() const;
+	AMiniCarPawn* FindCar() const;
+	void ProcessLockstepRequests();
 	void HandleScreenshot(int32 Width, int32 Height, const TArray<FColor>& Colors);
+
+	FMiniCarReferee Referee;
+	bool bTrafficCycleMode = false;
+	double TrafficCycleSwitchSec = 5.0;
 
 	TArray<EMiniCarView> ShotViews;
 	FString ShotDir;

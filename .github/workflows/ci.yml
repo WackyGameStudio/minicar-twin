@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  python:
+    name: Python tests & track validation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - uses: astral-sh/setup-uv@v5
+        with:
+          python-version: "3.12"
+      - name: Sync & run pytest
+        working-directory: python
+        run: |
+          uv sync
+          uv run pytest -q
+          uv run pytest -q ../Plugins/TwinCore/python/tests
+          uv run python -m minicar_twin.track check --layout ring
+          uv run python -m minicar_twin.track check --layout chicane
+
+  ros2-jazzy:
+    name: ROS 2 Jazzy bridge build & test
+    runs-on: ubuntu-latest
+    container:
+      image: ros:jazzy-ros-base
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and test minicar_ros2
+        run: |
+          source /opt/ros/jazzy/setup.bash
+          mkdir -p /tmp/ws/src
+          cp -r ros2/minicar_ros2 /tmp/ws/src/
+          cd /tmp/ws
+          colcon build --packages-select minicar_ros2 --cmake-args -DPython3_EXECUTABLE=/usr/bin/python3
+          colcon test --packages-select minicar_ros2 --pytest-args -v -k "not flake8 and not pep257 and not copyright and not xmllint"
+          colcon test-result --verbose

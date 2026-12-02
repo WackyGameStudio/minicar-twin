@@ -2,8 +2,11 @@
 
 #include "Camera/CameraComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "Engine/DirectionalLight.h"
+#include "Engine/PostProcessVolume.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/Texture2D.h"
+#include "EngineUtils.h"
 #include "HAL/FileManager.h"
 #include "Materials/Material.h"
 #include "Materials/MaterialInstanceDynamic.h"
@@ -128,6 +131,7 @@ void ATrackBuilder::Rebuild()
 	BuildFloorAndWalls();
 	BuildMat();
 	BuildProps();
+	SetTrafficLightState(ActiveTrafficLightState);
 	PlaceOverviewCamera();
 	bBuilt = true;
 	if (Status.IsEmpty())
@@ -140,6 +144,17 @@ void ATrackBuilder::Rebuild()
 
 void ATrackBuilder::ClearBuilt()
 {
+	LampRedMaterials.Reset();
+	LampGreenMaterials.Reset();
+	StaticHazardComponents.Reset();
+	if (IsValid(DynamicHazardMesh))
+	{
+		RemoveInstanceComponent(DynamicHazardMesh);
+		DynamicHazardMesh->DestroyComponent();
+	}
+	DynamicHazardMesh = nullptr;
+	DynamicHazardPose.Reset();
+
 	for (UActorComponent* Component : BuiltComponents)
 	{
 		if (IsValid(Component))
@@ -311,17 +326,29 @@ void ATrackBuilder::BuildProps()
 		}
 		// prop frame: X faces the traffic it is meant for, Z up; parts in centimetres, scale in metres (BasicShapes are 1 m)
 		const FTransform PropToTrack = TwinFrames::RosPlanarToUeTransform(Pose.X, Pose.Y, Pose.Heading);
-		auto Part = [&](UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& Scale, const FLinearColor& Color, const TCHAR* Suffix)
+		auto Part = [&](UStaticMesh* Mesh, const FVector& Location, const FRotator& Rotation, const FVector& Scale, const FLinearColor& Color, const TCHAR* Suffix) -> UStaticMeshComponent*
 		{
-			AddMesh(Mesh, FTransform(Rotation, Location, Scale) * PropToTrack, Color, FName(*FString::Printf(TEXT("%s_%s"), *Prop.Id, Suffix)));
+			return AddMesh(Mesh, FTransform(Rotation, Location, Scale) * PropToTrack, Color, FName(*FString::Printf(TEXT("%s_%s"), *Prop.Id, Suffix)));
 		};
 
 		if (Prop.Type == TEXT("traffic_light"))
 		{
 			Part(Cylinder, FVector(0.0, 0.0, 17.5), FRotator::ZeroRotator, FVector(0.024, 0.024, 0.35), Colors::Pole, TEXT("Pole"));
 			Part(Cube, FVector(0.0, 0.0, 41.5), FRotator::ZeroRotator, FVector(0.04, 0.06, 0.13), Colors::Housing, TEXT("Housing"));
-			Part(Sphere, FVector(2.2, 0.0, 44.5), FRotator::ZeroRotator, FVector(0.04), Colors::LampRed, TEXT("LampRed"));
-			Part(Sphere, FVector(2.2, 0.0, 38.5), FRotator::ZeroRotator, FVector(0.04), Colors::LampGreen, TEXT("LampGreen"));
+			if (UStaticMeshComponent* RedComp = Part(Sphere, FVector(2.2, 0.0, 44.5), FRotator::ZeroRotator, FVector(0.04), Colors::LampRed, TEXT("LampRed")))
+			{
+				if (UMaterialInstanceDynamic* Mat = Cast<UMaterialInstanceDynamic>(RedComp->GetMaterial(0)))
+				{
+					LampRedMaterials.Add(Mat);
+				}
+			}
+			if (UStaticMeshComponent* GreenComp = Part(Sphere, FVector(2.2, 0.0, 38.5), FRotator::ZeroRotator, FVector(0.04), Colors::LampGreen, TEXT("LampGreen")))
+			{
+				if (UMaterialInstanceDynamic* Mat = Cast<UMaterialInstanceDynamic>(GreenComp->GetMaterial(0)))
+				{
+					LampGreenMaterials.Add(Mat);
+				}
+			}
 		}
 		else if (Prop.Type == TEXT("sign_stop") || Prop.Type == TEXT("sign_left"))
 		{
@@ -331,7 +358,10 @@ void ATrackBuilder::BuildProps()
 		}
 		else if (Prop.Type == TEXT("hazard"))
 		{
-			Part(Cube, FVector(0.0, 0.0, 5.0), FRotator::ZeroRotator, FVector(0.10), Colors::Hazard, TEXT("Body"));
+			if (UStaticMeshComponent* HazComp = Part(Cube, FVector(0.0, 0.0, 5.0), FRotator::ZeroRotator, FVector(0.10), Colors::Hazard, TEXT("Body")))
+			{
+				StaticHazardComponents.Add(HazComp);
+			}
 		}
 		else if (Prop.Type == TEXT("car"))
 		{
@@ -385,4 +415,188 @@ bool ATrackBuilder::IsInsideArena(const FTrackPose2D& Pose, double Front, double
 		}
 	}
 	return true;
+}
+
+void ATrackBuilder::ApplyLayoutAndStyle(const FString& NewLayoutIdOrPath, const FString& NewStyleId)
+{
+	const FString TargetLayout = NewLayoutIdOrPath.IsEmpty()
+		? LayoutFile
+		: (NewLayoutIdOrPath.EndsWith(TEXT(".json")) ? NewLayoutIdOrPath : FString::Printf(TEXT("tracks/layouts/%s.json"), *NewLayoutIdOrPath));
+	const FString TargetStyle = NewStyleId.IsEmpty() ? StyleId : NewStyleId;
+
+	if (bBuilt && LayoutFile == TargetLayout && ActiveStyleId == TargetStyle)
+	{
+		return;
+	}
+	LayoutFile = TargetLayout;
+	StyleId = TargetStyle;
+	Rebuild();
+}
+
+void ATrackBuilder::SetTrafficLightState(const FString& NewState)
+{
+	const bool bRed = NewState.Equals(TEXT("red"), ESearchCase::IgnoreCase);
+	ActiveTrafficLightState = bRed ? TEXT("red") : TEXT("green");
+
+	const FLinearColor RedBase = bRed ? Colors::LampRed : FLinearColor(0.08f, 0.015f, 0.015f);
+	const FLinearColor RedEmissive = bRed ? FLinearColor(12.0f, 0.4f, 0.25f) : FLinearColor::Black;
+	const FLinearColor GreenBase = !bRed ? Colors::LampGreen : FLinearColor(0.015f, 0.08f, 0.025f);
+	const FLinearColor GreenEmissive = !bRed ? FLinearColor(0.3f, 10.0f, 1.5f) : FLinearColor::Black;
+
+	for (UMaterialInstanceDynamic* Mat : LampRedMaterials)
+	{
+		if (IsValid(Mat))
+		{
+			Mat->SetVectorParameterValue(TEXT("Color"), RedBase);
+			Mat->SetVectorParameterValue(TEXT("Emissive"), RedEmissive);
+		}
+	}
+	for (UMaterialInstanceDynamic* Mat : LampGreenMaterials)
+	{
+		if (IsValid(Mat))
+		{
+			Mat->SetVectorParameterValue(TEXT("Color"), GreenBase);
+			Mat->SetVectorParameterValue(TEXT("Emissive"), GreenEmissive);
+		}
+	}
+}
+
+void ATrackBuilder::SetHazardState(bool bUseOverride, bool bEnabled, double StationM, double LateralM)
+{
+	bHazardOverride = bUseOverride;
+	bHazardOverrideEnabled = bEnabled;
+
+	if (!bUseOverride)
+	{
+		for (UStaticMeshComponent* Comp : StaticHazardComponents)
+		{
+			if (IsValid(Comp))
+			{
+				Comp->SetVisibility(true);
+			}
+		}
+		if (IsValid(DynamicHazardMesh))
+		{
+			DynamicHazardMesh->SetVisibility(false);
+		}
+		DynamicHazardPose.Reset();
+		return;
+	}
+
+	// Hide static hazards if placing a dynamic one or disabling all hazards
+	const bool bShowStaticOnly = bEnabled && StationM < 0.0 && StaticHazardComponents.Num() > 0;
+	for (UStaticMeshComponent* Comp : StaticHazardComponents)
+	{
+		if (IsValid(Comp))
+		{
+			Comp->SetVisibility(bShowStaticOnly);
+		}
+	}
+
+	if (!bEnabled || bShowStaticOnly || Track.Roads.Num() == 0)
+	{
+		if (IsValid(DynamicHazardMesh))
+		{
+			DynamicHazardMesh->SetVisibility(false);
+		}
+		DynamicHazardPose.Reset();
+		return;
+	}
+
+	const FTrackRoad& Road = Track.Roads[0];
+	FTrackPose2D Pose = Road.PoseAt(Road.WrapStation(StationM)).Offset(LateralM);
+	Pose.Heading += UE_PI;
+	DynamicHazardPose = Pose;
+
+	const FTransform PropToTrack = TwinFrames::RosPlanarToUeTransform(Pose.X, Pose.Y, Pose.Heading);
+	const FTransform Rel = FTransform(FRotator::ZeroRotator, FVector(0.0, 0.0, 5.0), FVector(0.10)) * PropToTrack;
+
+	if (!IsValid(DynamicHazardMesh))
+	{
+		if (UStaticMesh* Cube = EngineMesh(TEXT("Cube")))
+		{
+			DynamicHazardMesh = NewObject<UStaticMeshComponent>(this, MakeUniqueObjectName(this, UStaticMeshComponent::StaticClass(), TEXT("DynamicHazard")), RF_Transient);
+			DynamicHazardMesh->SetMobility(EComponentMobility::Movable);
+			DynamicHazardMesh->SetStaticMesh(Cube);
+			DynamicHazardMesh->SetupAttachment(TrackRoot);
+			DynamicHazardMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+			if (UMaterialInterface* Base = ResolveProxyMaterial())
+			{
+				UMaterialInstanceDynamic* Material = UMaterialInstanceDynamic::Create(Base, DynamicHazardMesh);
+				Material->SetVectorParameterValue(TEXT("Color"), Colors::Hazard);
+				DynamicHazardMesh->SetMaterial(0, Material);
+			}
+			DynamicHazardMesh->RegisterComponent();
+			AddInstanceComponent(DynamicHazardMesh);
+		}
+	}
+	if (IsValid(DynamicHazardMesh))
+	{
+		DynamicHazardMesh->SetRelativeTransform(Rel);
+		DynamicHazardMesh->SetVisibility(true);
+	}
+}
+
+void ATrackBuilder::GetActiveHazardPoses(TArray<FTrackPose2D>& OutPoses) const
+{
+	OutPoses.Reset();
+	if (!bLoaded)
+	{
+		return;
+	}
+	if (!bHazardOverride)
+	{
+		for (const FTrackProp& Prop : Track.Props)
+		{
+			if (Prop.Type == TEXT("hazard"))
+			{
+				FTrackPose2D Pose;
+				if (Track.Resolve(Prop.Placement, Pose))
+				{
+					OutPoses.Add(Pose);
+				}
+			}
+		}
+		return;
+	}
+	if (!bHazardOverrideEnabled)
+	{
+		return;
+	}
+	if (DynamicHazardPose.IsSet())
+	{
+		OutPoses.Add(DynamicHazardPose.GetValue());
+	}
+	else
+	{
+		for (const FTrackProp& Prop : Track.Props)
+		{
+			if (Prop.Type == TEXT("hazard"))
+			{
+				FTrackPose2D Pose;
+				if (Track.Resolve(Prop.Placement, Pose))
+				{
+					OutPoses.Add(Pose);
+				}
+			}
+		}
+	}
+}
+
+void ATrackBuilder::ApplyDomainRandomization(double SunPitchDeg, double SunYawDeg, double ExposureEv)
+{
+	UWorld* World = GetWorld();
+	if (!World)
+	{
+		return;
+	}
+	for (TActorIterator<ADirectionalLight> It(World); It; ++It)
+	{
+		It->SetActorRotation(FRotator(SunPitchDeg, SunYawDeg, 0.0));
+	}
+	for (TActorIterator<APostProcessVolume> It(World); It; ++It)
+	{
+		It->Settings.bOverride_AutoExposureBias = true;
+		It->Settings.AutoExposureBias = static_cast<float>(-ExposureEv);
+	}
 }

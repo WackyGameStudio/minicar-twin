@@ -9,6 +9,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "Track/MiniCarReferee.h"
 #include "Track/TrackAutopilot.h"
 #include "Track/TrackBuilder.h"
 #include "Track/TrackDefinition.h"
@@ -307,6 +308,74 @@ bool FMiniCarTrackBuilderTest::RunTest(const FString& Parameters)
 
 	GEngine->DestroyWorldContext(World);
 	World->DestroyWorld(false);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMiniCarRefereeTest, "MiniCarTwin.Referee.RulesAndViolations", TestFlags)
+
+bool FMiniCarRefereeTest::RunTest(const FString& Parameters)
+{
+	FTrackDefinition Track;
+	if (!LoadRing(*this, Track))
+	{
+		return false;
+	}
+	const FTrackRoad& Road = *Track.FindRoad(TEXT("main"));
+	const FMiniCarBody Body;
+	TArray<FTrackPose2D> NoHazards;
+
+	// 1. Red light violation when crossing s=2.20 moving forward in right lane
+	{
+		FMiniCarReferee Ref;
+		FTrackPose2D P = Road.PoseAt(2.10).Offset(-0.20);
+		FTwinVehicleState S{P.X, P.Y, P.Heading, 0.6, 0.0};
+		Ref.Reset(Track, S);
+		P = Road.PoseAt(2.35).Offset(-0.20);
+		S.X = P.X; S.Y = P.Y; S.Yaw = P.Heading; S.Speed = 0.6;
+		Ref.Step(Track, S, Body, TEXT("red"), NoHazards, 0.05);
+		TestTrue(TEXT("red light flagged"), Ref.bRedLightViolation);
+	}
+
+	// 2. Stop sign (s=11.00): violation without dwell, cleared with >= 0.30s dwell
+	{
+		FMiniCarReferee Ref;
+		FTrackPose2D P = Road.PoseAt(10.80).Offset(-0.20);
+		FTwinVehicleState S{P.X, P.Y, P.Heading, 0.6, 0.0};
+		Ref.Reset(Track, S);
+		P = Road.PoseAt(11.30).Offset(-0.20);
+		S.X = P.X; S.Y = P.Y; S.Yaw = P.Heading; S.Speed = 0.6;
+		Ref.Step(Track, S, Body, TEXT("green"), NoHazards, 0.05);
+		TestTrue(TEXT("rolling stop flagged"), Ref.bStopSignViolation);
+
+		P = Road.PoseAt(10.95).Offset(-0.20);
+		S.X = P.X; S.Y = P.Y; S.Yaw = P.Heading; S.Speed = 0.0;
+		Ref.Reset(Track, S);
+		for (int32 i = 0; i < 8; ++i)
+		{
+			Ref.Step(Track, S, Body, TEXT("green"), NoHazards, 0.05);
+		}
+		P = Road.PoseAt(11.30).Offset(-0.20);
+		S.X = P.X; S.Y = P.Y; S.Yaw = P.Heading; S.Speed = 0.5;
+		Ref.Step(Track, S, Body, TEXT("green"), NoHazards, 0.05);
+		TestFalse(TEXT("full stop clears stop sign"), Ref.bStopSignViolation);
+	}
+
+	// 3. Off-track and hazard collision
+	{
+		FMiniCarReferee Ref;
+		FTrackPose2D P = Road.PoseAt(0.40).Offset(-0.20);
+		FTwinVehicleState S{P.X, P.Y, P.Heading, 0.0, 0.0};
+		Ref.Reset(Track, S);
+		TArray<FTrackPose2D> Hazards = { Road.PoseAt(0.55).Offset(-0.20) };
+		Ref.Step(Track, S, Body, TEXT("green"), Hazards, 0.05);
+		TestTrue(TEXT("hazard collision detected"), Ref.bCollision);
+
+		S.X = 0.0; S.Y = 0.0; // infield far off-track
+		Ref.Step(Track, S, Body, TEXT("green"), NoHazards, 0.05);
+		TestTrue(TEXT("off-track detected"), Ref.bOffTrack);
+		TestTrue(TEXT("finished after violation"), Ref.bFinished);
+	}
+
 	return true;
 }
 

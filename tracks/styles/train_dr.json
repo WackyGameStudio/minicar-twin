@@ -1,0 +1,16 @@
+{
+  "format": "minicar-track-style",
+  "format_version": 1,
+  "id": "train_dr",
+  "description": "Domain-randomized weathered mat with higher mottle, grain and warm markings",
+  "seed": 1337,
+  "mottle_scale_m": 0.18,
+  "paints": {
+    "ground": { "color": [86, 98, 78], "grain": 10.0, "mottle": 18.0 },
+    "road": { "color": [64, 62, 58], "grain": 9.0, "mottle": 16.0 },
+    "edge": { "color": [228, 224, 212], "grain": 6.0, "mottle": 8.0 },
+    "center": { "color": [220, 172, 48], "grain": 6.0, "mottle": 8.0 },
+    "stop_line": { "color": [232, 226, 214], "grain": 6.0, "mottle": 8.0 },
+    "crosswalk": { "color": [230, 226, 216], "grain": 6.0, "mottle": 8.0 }
+  }
+}

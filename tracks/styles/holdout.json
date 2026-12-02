@@ -1,0 +1,16 @@
+{
+  "format": "minicar-track-style",
+  "format_version": 1,
+  "id": "holdout",
+  "description": "Unseen cool slate/blue-grey asphalt mat for sim-to-unseen holdout evaluation",
+  "seed": 4242,
+  "mottle_scale_m": 0.30,
+  "paints": {
+    "ground": { "color": [54, 62, 72], "grain": 8.0, "mottle": 14.0 },
+    "road": { "color": [42, 46, 52], "grain": 7.0, "mottle": 12.0 },
+    "edge": { "color": [210, 216, 224], "grain": 5.0, "mottle": 7.0 },
+    "center": { "color": [205, 165, 62], "grain": 5.0, "mottle": 7.0 },
+    "stop_line": { "color": [216, 220, 226], "grain": 5.0, "mottle": 7.0 },
+    "crosswalk": { "color": [214, 218, 224], "grain": 5.0, "mottle": 7.0 }
+  }
+}

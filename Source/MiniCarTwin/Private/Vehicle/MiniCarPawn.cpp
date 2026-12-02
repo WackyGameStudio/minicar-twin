@@ -1,8 +1,10 @@
 #include "Vehicle/MiniCarPawn.h"
 
 #include "Camera/CameraComponent.h"
+#include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/TextureRenderTarget2D.h"
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
@@ -69,6 +71,14 @@ AMiniCarPawn::AMiniCarPawn()
 	FrontCamera->SetupAttachment(BaseLink);
 	FrontCamera->bConstrainAspectRatio = true;
 	FrontCamera->SetAutoActivate(false);
+
+	FrontCapture = CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("FrontCapture"));
+	FrontCapture->SetupAttachment(FrontCamera);
+	FrontCapture->bCaptureEveryFrame = false;
+	FrontCapture->bCaptureOnMovement = false;
+	FrontCapture->bAlwaysPersistRenderingState = true;
+	FrontCapture->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
+	FrontCapture->ShowFlags.SetMotionBlur(false);
 
 	ChaseArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("ChaseArm"));
 	ChaseArm->SetupAttachment(BaseLink);
@@ -191,6 +201,17 @@ void AMiniCarPawn::ApplyConfig()
 		FrontCamera->SetRelativeTransform(Camera->MountTransformUe());
 		FrontCamera->SetFieldOfView(Camera->HorizontalFovDeg());
 		FrontCamera->SetAspectRatio(static_cast<float>(Camera->Width) / static_cast<float>(Camera->Height));
+		if (FrontCapture)
+		{
+			FrontCapture->FOVAngle = static_cast<float>(Camera->HorizontalFovDeg());
+			if (!FrontRenderTarget)
+			{
+				FrontRenderTarget = NewObject<UTextureRenderTarget2D>(this);
+			}
+			FrontRenderTarget->bAutoGenerateMips = false;
+			FrontRenderTarget->InitCustomFormat(Camera->Width, Camera->Height, PF_B8G8R8A8, false);
+			FrontCapture->TextureTarget = FrontRenderTarget;
+		}
 		if (!Camera->IsCentredSquarePixel())
 		{
 			UE_LOG(LogMiniCarTwin, Warning, TEXT("Camera '%s': fx != fy or an off-centre principal point is not reproduced by the viewport camera"), *Camera->Name);
@@ -217,6 +238,73 @@ void AMiniCarPawn::Paint(UStaticMeshComponent* Component, const FLinearColor& Co
 		Material->SetVectorParameterValue(TEXT("Color"), Color);
 		Component->SetMaterial(0, Material);
 	}
+}
+
+void AMiniCarPawn::SetFrontCameraPitchDeg(double PitchDeg)
+{
+	const FTwinCameraModel* BaseCam = Config.FindCamera(TEXT("front"));
+	FTwinCameraModel Cam = BaseCam ? *BaseCam : (Config.Cameras.Num() > 0 ? Config.Cameras[0] : FTwinCameraModel());
+	Cam.MountPitchDeg = PitchDeg;
+	if (FrontCamera)
+	{
+		FrontCamera->SetRelativeTransform(Cam.MountTransformUe());
+	}
+}
+
+void AMiniCarPawn::SetPoseImmediate(double X, double Y, double Yaw)
+{
+	FTwinVehicleState NewState;
+	NewState.X = X;
+	NewState.Y = Y;
+	NewState.Yaw = Yaw;
+	NewState.Speed = 0.0;
+	NewState.SteerAngle = 0.0;
+	Movement->ResetState(NewState);
+	Progress = 0.0;
+	bHasStation = false;
+	UpdateWheels();
+	UpdateProgress();
+}
+
+void AMiniCarPawn::SyncVisualsAfterStep()
+{
+	UpdateWheels();
+	UpdateProgress();
+}
+
+bool AMiniCarPawn::CaptureFrontRgb(int32& OutWidth, int32& OutHeight, TArray<uint8>& OutRgb)
+{
+	OutWidth = 0;
+	OutHeight = 0;
+	OutRgb.Reset();
+	if (!FrontCapture || !FrontRenderTarget)
+	{
+		return false;
+	}
+	FrontCapture->CaptureScene();
+	FTextureRenderTargetResource* Resource = FrontRenderTarget->GameThread_GetRenderTargetResource();
+	if (!Resource)
+	{
+		return false;
+	}
+	TArray<FColor> Pixels;
+	FReadSurfaceDataFlags ReadFlags(RCM_UNorm);
+	ReadFlags.SetLinearToGamma(false);
+	if (!Resource->ReadPixels(Pixels, ReadFlags))
+	{
+		return false;
+	}
+	OutWidth = FrontRenderTarget->SizeX;
+	OutHeight = FrontRenderTarget->SizeY;
+	OutRgb.SetNumUninitialized(Pixels.Num() * 3);
+	for (int32 Index = 0; Index < Pixels.Num(); ++Index)
+	{
+		const FColor& P = Pixels[Index];
+		OutRgb[Index * 3 + 0] = P.R;
+		OutRgb[Index * 3 + 1] = P.G;
+		OutRgb[Index * 3 + 2] = P.B;
+	}
+	return true;
 }
 
 void AMiniCarPawn::Tick(float DeltaSeconds)

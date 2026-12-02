@@ -1,0 +1,129 @@
+{
+  "passed": 2,
+  "total": 6,
+  "scenarios": [
+    {
+      "name": "ring_clear_lap",
+      "layout": "ring",
+      "style": "default",
+      "goal": "lap",
+      "passed": false,
+      "sim_time_s": 15.35,
+      "progress_m": 8.519,
+      "lap_count": 0,
+      "max_lane_error_m": 0.3248,
+      "min_speed_mps": 0.1,
+      "off_track": true,
+      "collision": false,
+      "red_light_violation": false,
+      "stop_sign_violation": false,
+      "modes_triggered": [
+        "CRUISE"
+      ]
+    },
+    {
+      "name": "ring_red_to_green_cycle",
+      "layout": "ring",
+      "style": "default",
+      "goal": "lap",
+      "passed": false,
+      "sim_time_s": 20.1,
+      "progress_m": 8.723,
+      "lap_count": 0,
+      "max_lane_error_m": 0.3285,
+      "min_speed_mps": 0.0,
+      "off_track": true,
+      "collision": false,
+      "red_light_violation": false,
+      "stop_sign_violation": false,
+      "modes_triggered": [
+        "CRUISE",
+        "RED_LIGHT_WAIT"
+      ]
+    },
+    {
+      "name": "ring_stop_sign_pause",
+      "layout": "ring",
+      "style": "default",
+      "goal": "progress",
+      "passed": false,
+      "sim_time_s": 5.95,
+      "progress_m": 3.015,
+      "lap_count": 0,
+      "max_lane_error_m": 0.038,
+      "min_speed_mps": 0.0,
+      "off_track": false,
+      "collision": false,
+      "red_light_violation": false,
+      "stop_sign_violation": true,
+      "modes_triggered": [
+        "CRUISE",
+        "STOP_SIGN_APPROACH",
+        "STOP_SIGN_DWELL",
+        "STOP_SIGN_GO"
+      ]
+    },
+    {
+      "name": "ring_hazard_stop",
+      "layout": "ring",
+      "style": "default",
+      "goal": "stop_hazard",
+      "passed": true,
+      "sim_time_s": 6.05,
+      "progress_m": 0.942,
+      "lap_count": 0,
+      "max_lane_error_m": 0.0841,
+      "min_speed_mps": 0.0,
+      "off_track": false,
+      "collision": false,
+      "red_light_violation": false,
+      "stop_sign_violation": false,
+      "modes_triggered": [
+        "CRUISE",
+        "HAZARD_STOP"
+      ]
+    },
+    {
+      "name": "chicane_unseen_clear_lap",
+      "layout": "chicane",
+      "style": "holdout",
+      "goal": "lap",
+      "passed": false,
+      "sim_time_s": 34.35,
+      "progress_m": 18.628,
+      "lap_count": 1,
+      "max_lane_error_m": 0.0918,
+      "min_speed_mps": 0.0,
+      "off_track": false,
+      "collision": false,
+      "red_light_violation": false,
+      "stop_sign_violation": true,
+      "modes_triggered": [
+        "CRUISE",
+        "STOP_SIGN_APPROACH",
+        "STOP_SIGN_DWELL",
+        "STOP_SIGN_GO"
+      ]
+    },
+    {
+      "name": "chicane_unseen_hazard_stop",
+      "layout": "chicane",
+      "style": "holdout",
+      "goal": "stop_hazard",
+      "passed": true,
+      "sim_time_s": 6.05,
+      "progress_m": 1.215,
+      "lap_count": 0,
+      "max_lane_error_m": 0.0693,
+      "min_speed_mps": 0.0,
+      "off_track": false,
+      "collision": false,
+      "red_light_violation": false,
+      "stop_sign_violation": false,
+      "modes_triggered": [
+        "CRUISE",
+        "HAZARD_STOP"
+      ]
+    }
+  ]
+}

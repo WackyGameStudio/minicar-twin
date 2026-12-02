@@ -87,6 +87,20 @@ public:
 
 	UCameraComponent* GetOverviewCamera() const { return OverviewCamera; }
 
+	/** Switch active layout and style if different from the currently loaded ones. */
+	void ApplyLayoutAndStyle(const FString& NewLayoutIdOrPath, const FString& NewStyleId);
+
+	/** Set all traffic lights to "red" or "green" (updates lamp emissive & color). */
+	void SetTrafficLightState(const FString& NewState);
+	const FString& GetTrafficLightState() const { return ActiveTrafficLightState; }
+
+	/** Control hazard obstacles: when bUseOverride is true, controls visibility and optional placement along road[0]. */
+	void SetHazardState(bool bUseOverride, bool bEnabled, double StationM, double LateralM = -0.20);
+	void GetActiveHazardPoses(TArray<FTrackPose2D>& OutPoses) const;
+
+	/** Apply domain randomization lighting and manual exposure to world DirectionalLight & PostProcessVolume. */
+	void ApplyDomainRandomization(double SunPitchDeg, double SunYawDeg, double ExposureEv);
+
 protected:
 	virtual void PostInitializeComponents() override;
 
@@ -127,4 +141,21 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UMaterialInterface> CachedProxyMaterial;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> LampRedMaterials;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UMaterialInstanceDynamic>> LampGreenMaterials;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> StaticHazardComponents;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UStaticMeshComponent> DynamicHazardMesh;
+
+	FString ActiveTrafficLightState = TEXT("green");
+	bool bHazardOverride = false;
+	bool bHazardOverrideEnabled = false;
+	TOptional<FTrackPose2D> DynamicHazardPose;
 };
