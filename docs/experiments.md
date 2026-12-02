@@ -12,6 +12,8 @@ Exact 3D->2D YOLO bounding boxes are projected analytically from `ATrackBuilder`
 | `train_dr` | `ring` / `default` + `train_dr` (DR sun/EV/pitch/pose) | 340 | 45 | 44 | 79 | 117 | 73.69 – 179.16 |
 | `holdout_eval` | `chicane` / `holdout` (unseen S-curve & slate style) | 120 | 14 | 10 | 32 | 46 | 75.75 – 151.07 |
 
+![Domain randomization 2x3 comparison across base, DR, and unseen holdout](images/dr_comparison_grid.png)
+
 ![Domain-randomized training sample on ring](images/datagen_dr_sample.png)
 
 ![Unseen holdout evaluation sample on chicane](images/datagen_holdout_sample.png)
@@ -50,6 +52,10 @@ Evaluated the closed-loop perception stack (`minicar_twin.drive.lane_cv` classic
 | `chicane_unseen_hazard_stop` | `chicane/holdout` | stop_hazard | **PASS** | 6.05 | 1.22 | 0.0693 | none | `CRUISE, HAZARD_STOP` |
 
 ![E4 closed-loop perception overlay](images/e4_closed_loop.png)
+
+![E4 unseen chicane holdout full lap](media/minicar_chicane_lap.gif)
+
+![E4 red-to-green wait and unseen hazard stop](media/minicar_red_light_and_hazard.gif)
 
 **Diagnosis of Observed Failure Modes (2/6 strict pass):**
 - Both hazard emergency stops (`ring_hazard_stop`, `chicane_unseen_hazard_stop`) passed with `0` collisions and `< 8.5 cm` lane error; red-to-green signal wait (`ring_red_to_green_cycle`) stopped cleanly (`min_speed = 0.0`, `red_light_violation = false`) and cleared curves 1 & 2; and `chicane_unseen_clear_lap` completed a full **`18.63 m` unseen S-curve lap** purely from camera frames (`max_lane_error = 0.0918 m`, `off_track = false`).

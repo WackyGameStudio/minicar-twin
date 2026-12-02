@@ -30,6 +30,22 @@
 
 See [`docs/experiments.md`](docs/experiments.md) and [`docs/adr.md`](docs/adr.md) for full tables, charts, and architecture decisions.
 
+## Media & Visual Verification
+
+**Demo Video (27 s H.264):** [docs/media/minicar_twin_demo.mp4](docs/media/minicar_twin_demo.mp4)
+
+| Training Track (`ring/default`) | Unseen Holdout (`chicane/holdout`) |
+| :---: | :---: |
+| ![Training Track Chase](docs/images/a_track_v0_chase.jpg) | ![Unseen Chicane Chase](docs/images/chicane_chase.jpg) |
+
+![Domain Randomization 2x3 Comparison](docs/images/dr_comparison_grid.png)
+
+![E5 Domain Randomization Ablation](docs/images/e5_dr_ablation.png)
+
+| Unseen `chicane/holdout` Closed-Loop Lap (18.63 m) | Red-to-Green Cycle & Hazard Emergency Stop |
+| :---: | :---: |
+| ![Chicane Unseen Lap](docs/media/minicar_chicane_lap.gif) | ![Red Light and Hazard Stop](docs/media/minicar_red_light_and_hazard.gif) |
+
 ## Quickstart
 
 ### 1. Track Baking & Python Tests
