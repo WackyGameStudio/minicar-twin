@@ -19,17 +19,15 @@ def launch_ue_lockstep(
     engine: Path = DEFAULT_ENGINE,
     log_name: str = "MiniCarLockstep.log",
     startup_timeout: float = 90.0,
+    nullrhi: bool = False,
 ) -> Iterator[str]:
     address = f"127.0.0.1:{port}"
+    render_flags = ["-nullrhi"] if nullrhi else ["-RenderOffscreen", "-windowed", "-ForceRes", "-ResX=640", "-ResY=480"]
     cmd = [
         str(engine),
         str(REPO_ROOT / "MiniCarTwin.uproject"),
         "-game",
-        "-RenderOffscreen",
-        "-windowed",
-        "-ForceRes",
-        "-ResX=640",
-        "-ResY=480",
+        *render_flags,
         "-nosound",
         "-nosplash",
         "-unattended",

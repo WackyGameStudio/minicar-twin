@@ -1,0 +1,10 @@
+{
+  "db3_file": "results\\p3\\sample_episode.db3",
+  "recorded_steps": 120,
+  "replay_verification": {
+    "steps_replayed": 120,
+    "max_pos_err_m": 0.0,
+    "max_yaw_err_rad": 0.0,
+    "bit_exact": true
+  }
+}

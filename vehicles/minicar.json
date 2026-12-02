@@ -34,6 +34,17 @@
       "mount": { "x": 0.34, "y": 0.0, "z": 0.16, "roll_deg": 0.0, "pitch_deg": 20.0, "yaw_deg": 0.0 }
     }
   ],
+  "lidar": {
+    "x": 0.28,
+    "y": 0.0,
+    "yaw_deg": 0.0,
+    "angle_min_deg": -135.0,
+    "angle_max_deg": 135.0,
+    "resolution_deg": 1.5,
+    "range_min": 0.05,
+    "range_max": 6.0,
+    "rate_hz": 20.0
+  },
   "manual": {
     "forward_speed": 1.0,
     "reverse_speed": 0.4

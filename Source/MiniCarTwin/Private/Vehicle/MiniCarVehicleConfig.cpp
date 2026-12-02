@@ -68,6 +68,12 @@ bool FMiniCarVehicleConfig::LoadFromString(const FString& Json, const FString& S
 		Config.Cameras.Add(Camera);
 	}
 
+	if (const TSharedPtr<FJsonObject> Lidar = R.Object(Root, TEXT("lidar"), TEXT("$"), false))
+	{
+		Config.Lidar.ReadJson(R, Lidar, TEXT("$.lidar"));
+		Config.bHasLidar = true;
+	}
+
 	if (const TSharedPtr<FJsonObject> Manual = R.Object(Root, TEXT("manual"), TEXT("$"), false))
 	{
 		Config.ManualForwardSpeed = R.Positive(Manual, TEXT("forward_speed"), TEXT("$.manual"), Config.ManualForwardSpeed);

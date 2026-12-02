@@ -1,0 +1,61 @@
+{
+  "onnx_files": [
+    "data\\models\\yolo11n_minicar.onnx",
+    "data\\models\\dagger_policy.onnx",
+    "data\\models\\ppo_shaped.onnx"
+  ],
+  "tensor_parity_max_abs_diff": {
+    "vis_lidar_il": 1e-07,
+    "ppo_state": 1e-07
+  },
+  "closed_loop_parity": {
+    "scenario": "ring/default_lead_slow",
+    "torch_driving_score": 0.5603,
+    "onnx_driving_score": 0.5603,
+    "abs_score_delta": 0.0
+  },
+  "latency_ms": {
+    "yolo": {
+      "torch_cpu": {
+        "mean": 84.9586,
+        "p50": 83.5298,
+        "p95": 106.4199,
+        "p99": 117.6321
+      },
+      "onnx_cpu": {
+        "mean": 36.4303,
+        "p50": 33.8457,
+        "p95": 58.1498,
+        "p99": 58.8692
+      }
+    },
+    "vis_lidar_il": {
+      "torch_cpu": {
+        "mean": 3.6236,
+        "p50": 2.8774,
+        "p95": 10.826,
+        "p99": 13.909
+      },
+      "onnx_cpu": {
+        "mean": 0.2714,
+        "p50": 0.2465,
+        "p95": 0.4303,
+        "p99": 0.8912
+      }
+    },
+    "ppo_state": {
+      "torch_cpu": {
+        "mean": 0.5828,
+        "p50": 0.5548,
+        "p95": 0.9755,
+        "p99": 2.0011
+      },
+      "onnx_cpu": {
+        "mean": 0.0714,
+        "p50": 0.0722,
+        "p95": 0.0858,
+        "p99": 0.0931
+      }
+    }
+  }
+}

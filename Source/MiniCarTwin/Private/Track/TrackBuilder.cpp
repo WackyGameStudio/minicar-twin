@@ -600,3 +600,98 @@ void ATrackBuilder::ApplyDomainRandomization(double SunPitchDeg, double SunYawDe
 		It->Settings.AutoExposureBias = static_cast<float>(-ExposureEv);
 	}
 }
+
+void ATrackBuilder::GetStaticScanObstacles(TArray<FTwinScanObstacle>& OutObstacles) const
+{
+	OutObstacles.Reset();
+	if (!bLoaded)
+	{
+		return;
+	}
+	const double W = Track.MatSize.X;
+	const double H = Track.MatSize.Y;
+	const double T = Track.WallThickness;
+	OutObstacles.Add(FTwinScanObstacle::MakeBox(FVector2D(0.0, 0.5 * H + 0.5 * T), FVector2D(0.5 * (W + 2.0 * T), 0.5 * T), 0.0, 1));
+	OutObstacles.Add(FTwinScanObstacle::MakeBox(FVector2D(0.0, -0.5 * H - 0.5 * T), FVector2D(0.5 * (W + 2.0 * T), 0.5 * T), 0.0, 2));
+	OutObstacles.Add(FTwinScanObstacle::MakeBox(FVector2D(0.5 * W + 0.5 * T, 0.0), FVector2D(0.5 * T, 0.5 * H), 0.0, 3));
+	OutObstacles.Add(FTwinScanObstacle::MakeBox(FVector2D(-0.5 * W - 0.5 * T, 0.0), FVector2D(0.5 * T, 0.5 * H), 0.0, 4));
+
+	for (int32 Idx = 0; Idx < Track.Props.Num(); ++Idx)
+	{
+		const FTrackProp& Prop = Track.Props[Idx];
+		if (Prop.Type == TEXT("hazard"))
+		{
+			continue;
+		}
+		FTrackPose2D Pose;
+		if (Track.Resolve(Prop.Placement, Pose))
+		{
+			OutObstacles.Add(FTwinScanObstacle::MakeCircle(FVector2D(Pose.X, Pose.Y), 0.025, 50 + Idx));
+		}
+	}
+
+	TArray<FTrackPose2D> Hazards;
+	GetActiveHazardPoses(Hazards);
+	for (int32 Idx = 0; Idx < Hazards.Num(); ++Idx)
+	{
+		OutObstacles.Add(FTwinScanObstacle::MakeBox(FVector2D(Hazards[Idx].X, Hazards[Idx].Y), FVector2D(0.055, 0.055), Hazards[Idx].Heading, 100 + Idx));
+	}
+}
+
+void ATrackBuilder::SyncDynamicNpcMeshes(const TArray<FDynamicNpcActor>& Npcs)
+{
+	UStaticMesh* Cube = EngineMesh(TEXT("Cube"));
+	UStaticMesh* Cylinder = EngineMesh(TEXT("Cylinder"));
+	UMaterialInterface* Base = ResolveProxyMaterial();
+
+	while (DynamicNpcMeshes.Num() < Npcs.Num())
+	{
+		UStaticMeshComponent* Comp = NewObject<UStaticMeshComponent>(
+			this,
+			MakeUniqueObjectName(this, UStaticMeshComponent::StaticClass(), TEXT("DynamicNpc")),
+			RF_Transient);
+		Comp->SetMobility(EComponentMobility::Movable);
+		Comp->SetupAttachment(TrackRoot);
+		Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+		if (Base)
+		{
+			UMaterialInstanceDynamic* Mat = UMaterialInstanceDynamic::Create(Base, Comp);
+			Comp->SetMaterial(0, Mat);
+		}
+		Comp->RegisterComponent();
+		AddInstanceComponent(Comp);
+		DynamicNpcMeshes.Add(Comp);
+	}
+
+	for (int32 Idx = 0; Idx < DynamicNpcMeshes.Num(); ++Idx)
+	{
+		UStaticMeshComponent* Comp = DynamicNpcMeshes[Idx];
+		if (!IsValid(Comp))
+		{
+			continue;
+		}
+		if (Idx >= Npcs.Num())
+		{
+			Comp->SetVisibility(false);
+			continue;
+		}
+		const FDynamicNpcActor& Npc = Npcs[Idx];
+		const bool bPed = (Npc.Kind == EDynamicNpcKind::Pedestrian);
+		if (UStaticMesh* Desired = bPed ? Cylinder : Cube)
+		{
+			if (Comp->GetStaticMesh() != Desired)
+			{
+				Comp->SetStaticMesh(Desired);
+			}
+		}
+		if (UMaterialInstanceDynamic* Mat = Cast<UMaterialInstanceDynamic>(Comp->GetMaterial(0)))
+		{
+			Mat->SetVectorParameterValue(TEXT("Color"), bPed ? FLinearColor(0.95f, 0.80f, 0.05f) : Colors::Car);
+		}
+		const FTransform PoseTx = TwinFrames::RosPlanarToUeTransform(Npc.X, Npc.Y, Npc.Heading);
+		const FVector Scale(Npc.LengthM, Npc.WidthM, Npc.HeightM);
+		const FTransform Rel = FTransform(FRotator::ZeroRotator, FVector(0.0, 0.0, 50.0 * Npc.HeightM), Scale) * PoseTx;
+		Comp->SetRelativeTransform(Rel);
+		Comp->SetVisibility(true);
+	}
+}

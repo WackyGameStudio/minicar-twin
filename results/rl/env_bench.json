@@ -1,0 +1,9 @@
+{
+  "steps": 300,
+  "elapsed_s": 0.619,
+  "steps_per_sec": 484.36,
+  "realtime_factor_20hz": 24.22,
+  "obs_shape": [
+    43
+  ]
+}

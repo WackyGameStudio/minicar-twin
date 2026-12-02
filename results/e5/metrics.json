@@ -2,56 +2,422 @@
   "device": "NVIDIA GeForce RTX 5060 Laptop GPU",
   "epochs": 25,
   "backbone": "yolo11n.pt",
+  "seeds": [
+    42,
+    100,
+    2026
+  ],
   "base_in_domain_ring": {
-    "mAP50": 1.0,
-    "mAP50_95": 0.9614,
-    "precision": 0.9753,
-    "recall": 1.0,
-    "per_class_ap50": {
-      "traffic_light_red": 1.0,
-      "traffic_light_green": 1.0,
-      "sign_stop": 1.0,
-      "hazard": 1.0
+    "mAP50": {
+      "mean": 1.0,
+      "std": 0.0
     },
-    "inference_ms": 3.79
+    "mAP50_95": {
+      "mean": 0.9798,
+      "std": 0.0021
+    },
+    "precision": {
+      "mean": 0.9953,
+      "std": 0.0019
+    },
+    "recall": {
+      "mean": 0.9938,
+      "std": 0.0041
+    },
+    "inference_ms": {
+      "mean": 2.4367,
+      "std": 0.809
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "hazard": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
   },
   "dr_in_domain_ring": {
-    "mAP50": 1.0,
-    "mAP50_95": 0.9433,
-    "precision": 0.9607,
-    "recall": 1.0,
-    "per_class_ap50": {
-      "traffic_light_red": 1.0,
-      "traffic_light_green": 1.0,
-      "sign_stop": 1.0,
-      "hazard": 1.0
+    "mAP50": {
+      "mean": 0.9998,
+      "std": 0.0002
     },
-    "inference_ms": 1.83
+    "mAP50_95": {
+      "mean": 0.9682,
+      "std": 0.001
+    },
+    "precision": {
+      "mean": 0.975,
+      "std": 0.0076
+    },
+    "recall": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "inference_ms": {
+      "mean": 1.5833,
+      "std": 0.196
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "hazard": {
+        "mean": 0.9993,
+        "std": 0.0009
+      }
+    }
   },
-  "base_holdout_chicane": {
-    "mAP50": 0.9645,
-    "mAP50_95": 0.8737,
-    "precision": 0.957,
-    "recall": 0.9569,
-    "per_class_ap50": {
-      "traffic_light_red": 0.9901,
-      "traffic_light_green": 0.901,
-      "sign_stop": 0.9967,
-      "hazard": 0.9703
+  "base_final_holdout": {
+    "mAP50": {
+      "mean": 0.9999,
+      "std": 0.0001
     },
-    "inference_ms": 2.06
+    "mAP50_95": {
+      "mean": 0.9599,
+      "std": 0.002
+    },
+    "precision": {
+      "mean": 0.995,
+      "std": 0.0006
+    },
+    "recall": {
+      "mean": 0.9949,
+      "std": 0.0014
+    },
+    "inference_ms": {
+      "mean": 1.7567,
+      "std": 0.0499
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 0.9996,
+        "std": 0.0006
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 0.9998,
+        "std": 0.0002
+      },
+      "hazard": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
   },
-  "dr_holdout_chicane": {
-    "mAP50": 0.9678,
-    "mAP50_95": 0.9109,
-    "precision": 0.9813,
-    "recall": 0.9521,
-    "per_class_ap50": {
-      "traffic_light_red": 1.0,
-      "traffic_light_green": 0.901,
-      "sign_stop": 1.0,
-      "hazard": 0.9703
+  "dr_final_holdout": {
+    "mAP50": {
+      "mean": 0.9999,
+      "std": 0.0001
     },
-    "inference_ms": 1.2
-  }
+    "mAP50_95": {
+      "mean": 0.9701,
+      "std": 0.0045
+    },
+    "precision": {
+      "mean": 0.9947,
+      "std": 0.0005
+    },
+    "recall": {
+      "mean": 0.9965,
+      "std": 0.0029
+    },
+    "inference_ms": {
+      "mean": 1.9833,
+      "std": 0.4298
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 0.9997,
+        "std": 0.0003
+      },
+      "hazard": {
+        "mean": 0.9998,
+        "std": 0.0002
+      }
+    }
+  },
+  "per_seed": {
+    "base_final_holdout": [
+      {
+        "mAP50": 1.0,
+        "mAP50_95": 0.9595,
+        "precision": 0.9941,
+        "recall": 0.9963,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 1.0,
+          "hazard": 1.0
+        },
+        "inference_ms": 1.69
+      },
+      {
+        "mAP50": 0.9999,
+        "mAP50_95": 0.9625,
+        "precision": 0.9953,
+        "recall": 0.9954,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 0.9995,
+          "hazard": 1.0
+        },
+        "inference_ms": 1.77
+      },
+      {
+        "mAP50": 0.9997,
+        "mAP50_95": 0.9576,
+        "precision": 0.9956,
+        "recall": 0.9929,
+        "per_class_ap50": {
+          "traffic_light_red": 0.9988,
+          "traffic_light_green": 1.0,
+          "sign_stop": 1.0,
+          "hazard": 1.0
+        },
+        "inference_ms": 1.81
+      }
+    ],
+    "dr_final_holdout": [
+      {
+        "mAP50": 0.9998,
+        "mAP50_95": 0.9746,
+        "precision": 0.9945,
+        "recall": 0.9965,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 0.9997,
+          "hazard": 0.9995
+        },
+        "inference_ms": 1.94
+      },
+      {
+        "mAP50": 1.0,
+        "mAP50_95": 0.964,
+        "precision": 0.9942,
+        "recall": 1.0,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 1.0,
+          "hazard": 1.0
+        },
+        "inference_ms": 1.48
+      },
+      {
+        "mAP50": 0.9998,
+        "mAP50_95": 0.9717,
+        "precision": 0.9953,
+        "recall": 0.993,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 0.9993,
+          "hazard": 1.0
+        },
+        "inference_ms": 2.53
+      }
+    ]
+  },
+  "base_val_holdout": {
+    "mAP50": {
+      "mean": 0.9999,
+      "std": 0.0
+    },
+    "mAP50_95": {
+      "mean": 0.9544,
+      "std": 0.0033
+    },
+    "precision": {
+      "mean": 0.9959,
+      "std": 0.0018
+    },
+    "recall": {
+      "mean": 0.9937,
+      "std": 0.0017
+    },
+    "inference_ms": {
+      "mean": 1.8,
+      "std": 0.2174
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 0.9998,
+        "std": 0.0001
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 0.9996,
+        "std": 0.0003
+      },
+      "hazard": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
+  },
+  "dr_val_holdout": {
+    "mAP50": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "mAP50_95": {
+      "mean": 0.9688,
+      "std": 0.0035
+    },
+    "precision": {
+      "mean": 0.9951,
+      "std": 0.0009
+    },
+    "recall": {
+      "mean": 0.9982,
+      "std": 0.0014
+    },
+    "inference_ms": {
+      "mean": 1.9267,
+      "std": 0.1799
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 0.9999,
+        "std": 0.0001
+      },
+      "hazard": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
+  },
+  "e1b_scaling": [
+    {
+      "frames": 200,
+      "base_final_holdout": {
+        "mAP50": 0.9999,
+        "mAP50_95": 0.9159,
+        "precision": 0.9808,
+        "recall": 0.9946,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 0.9997,
+          "hazard": 0.9999
+        },
+        "inference_ms": 2.03
+      },
+      "dr_final_holdout": {
+        "mAP50": 0.9999,
+        "mAP50_95": 0.9148,
+        "precision": 0.991,
+        "recall": 0.997,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 0.9997,
+          "hazard": 1.0
+        },
+        "inference_ms": 1.96
+      }
+    },
+    {
+      "frames": 400,
+      "base_final_holdout": {
+        "mAP50": 0.9998,
+        "mAP50_95": 0.9395,
+        "precision": 0.9923,
+        "recall": 0.9842,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 0.9995,
+          "hazard": 0.9995
+        },
+        "inference_ms": 2.03
+      },
+      "dr_final_holdout": {
+        "mAP50": 0.9998,
+        "mAP50_95": 0.957,
+        "precision": 0.9938,
+        "recall": 0.9992,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 1.0,
+          "hazard": 0.9992
+        },
+        "inference_ms": 1.89
+      }
+    },
+    {
+      "frames": 600,
+      "base_final_holdout": {
+        "mAP50": 1.0,
+        "mAP50_95": 0.9595,
+        "precision": 0.9941,
+        "recall": 0.9963,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 1.0,
+          "hazard": 1.0
+        },
+        "inference_ms": 1.94
+      },
+      "dr_final_holdout": {
+        "mAP50": 0.9998,
+        "mAP50_95": 0.9746,
+        "precision": 0.9945,
+        "recall": 0.9965,
+        "per_class_ap50": {
+          "traffic_light_red": 1.0,
+          "traffic_light_green": 1.0,
+          "sign_stop": 0.9997,
+          "hazard": 0.9995
+        },
+        "inference_ms": 1.83
+      }
+    }
+  ]
 }

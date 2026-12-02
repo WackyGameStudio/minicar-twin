@@ -69,6 +69,7 @@ class YoloBox:
     w: float
     h: float
     depth_m: float
+    occlusion_ratio: float = 0.0
 
     def to_yolo_line(self) -> str:
         return f"{self.class_id} {self.xc:.6f} {self.yc:.6f} {self.w:.6f} {self.h:.6f}"
@@ -147,6 +148,8 @@ def project_props_to_yolo(
     hazard_pose: Pose2D | None = None,
     max_range_m: float = 3.8,
     min_box_px: float = 8.0,
+    depth_mm: np.ndarray | None = None,
+    max_occlusion: float = 0.75,
 ) -> list[YoloBox]:
     """Project all active visible track props into normalized YOLO bounding boxes."""
     targets: list[tuple[str, Pose2D]] = []
@@ -207,15 +210,70 @@ def project_props_to_yolo(
         if not (0.0 <= raw_xc <= cam.width and 0.0 <= raw_yc <= cam.height):
             continue
 
-        boxes.append(
+        box = YoloBox(
+            class_id=CLASS_TO_ID[cls_name],
+            class_name=cls_name,
+            xc=((x1 + x2) * 0.5) / cam.width,
+            yc=((y1 + y2) * 0.5) / cam.height,
+            w=bw / cam.width,
+            h=bh / cam.height,
+            depth_m=float(np.mean(depth)),
+        )
+        if depth_mm is not None:
+            from minicar_twin.datagen.seg_gt import compute_box_occlusion
+
+            occ = compute_box_occlusion(box, depth_mm, cam)
+            if occ > max_occlusion:
+                continue
+            box = YoloBox(
+                class_id=box.class_id,
+                class_name=box.class_name,
+                xc=box.xc,
+                yc=box.yc,
+                w=box.w,
+                h=box.h,
+                depth_m=box.depth_m,
+                occlusion_ratio=round(occ, 4),
+            )
+        boxes.append(box)
+    return boxes
+
+
+def distort_yolo_boxes(
+    boxes: list[YoloBox],
+    cam: CameraIntrinsics,
+    coeffs: tuple[float, ...] | list[float],
+) -> list[YoloBox]:
+    """Remap pinhole YOLO boxes through OpenCV plumb_bob lens distortion."""
+    if not boxes or all(abs(float(c)) < 1e-12 for c in coeffs):
+        return list(boxes)
+
+    from minicar_twin.datagen.sensor_effects import distort_pixel_coords
+
+    out: list[YoloBox] = []
+    for b in boxes:
+        x1, y1, x2, y2 = b.to_xyxy_px(cam.width, cam.height)
+        xm = 0.5 * (x1 + x2)
+        ym = 0.5 * (y1 + y2)
+        pts_u = np.array([x1, xm, x2, x2, x2, xm, x1, x1], dtype=np.float64)
+        pts_v = np.array([y1, y1, y1, ym, y2, y2, y2, ym], dtype=np.float64)
+        du, dv = distort_pixel_coords(pts_u, pts_v, cam, coeffs)
+        nx1 = float(np.clip(np.min(du), 0.0, cam.width - 1.0))
+        nx2 = float(np.clip(np.max(du), 0.0, cam.width - 1.0))
+        ny1 = float(np.clip(np.min(dv), 0.0, cam.height - 1.0))
+        ny2 = float(np.clip(np.max(dv), 0.0, cam.height - 1.0))
+        if (nx2 - nx1) < 4.0 or (ny2 - ny1) < 4.0:
+            continue
+        out.append(
             YoloBox(
-                class_id=CLASS_TO_ID[cls_name],
-                class_name=cls_name,
-                xc=((x1 + x2) * 0.5) / cam.width,
-                yc=((y1 + y2) * 0.5) / cam.height,
-                w=bw / cam.width,
-                h=bh / cam.height,
-                depth_m=float(np.mean(depth)),
+                class_id=b.class_id,
+                class_name=b.class_name,
+                xc=((nx1 + nx2) * 0.5) / cam.width,
+                yc=((ny1 + ny2) * 0.5) / cam.height,
+                w=(nx2 - nx1) / cam.width,
+                h=(ny2 - ny1) / cam.height,
+                depth_m=b.depth_m,
+                occlusion_ratio=b.occlusion_ratio,
             )
         )
-    return boxes
+    return out

@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<OpenDRIVE>
+  <header revMajor="1" revMinor="6" name="ring" version="1.0" date="2026-12-02T12:24:31Z" north="6.0000" south="0.0000" east="8.0000" west="0.0000">
+    <geoReference />
+  </header>
+  <road name="main" length="18.283185" id="1" junction="-1">
+    <type s="0.000000" type="town" />
+    <planView>
+      <geometry s="0.000000" x="-2.000000" y="-2.000000" hdg="0.000000" length="4.000000">
+        <line />
+      </geometry>
+      <geometry s="4.000000" x="2.000000" y="-2.000000" hdg="0.000000" length="1.570796">
+        <arc curvature="1.00000000" />
+      </geometry>
+      <geometry s="5.570796" x="3.000000" y="-1.000000" hdg="1.570796" length="2.000000">
+        <line />
+      </geometry>
+      <geometry s="7.570796" x="3.000000" y="1.000000" hdg="1.570796" length="1.570796">
+        <arc curvature="1.00000000" />
+      </geometry>
+      <geometry s="9.141593" x="2.000000" y="2.000000" hdg="3.141593" length="4.000000">
+        <line />
+      </geometry>
+      <geometry s="13.141593" x="-2.000000" y="2.000000" hdg="3.141593" length="1.570796">
+        <arc curvature="1.00000000" />
+      </geometry>
+      <geometry s="14.712389" x="-3.000000" y="1.000000" hdg="4.712389" length="2.000000">
+        <line />
+      </geometry>
+      <geometry s="16.712389" x="-3.000000" y="-1.000000" hdg="4.712389" length="1.570796">
+        <arc curvature="1.00000000" />
+      </geometry>
+    </planView>
+    <lanes>
+      <laneSection s="0.000000">
+        <left>
+          <lane id="1" type="driving" level="false">
+            <width sOffset="0.0" a="0.400000" b="0.0" c="0.0" d="0.0" />
+          </lane>
+        </left>
+        <center>
+          <lane id="0" type="none" level="false" />
+        </center>
+        <right>
+          <lane id="-1" type="driving" level="false">
+            <width sOffset="0.0" a="0.400000" b="0.0" c="0.0" d="0.0" />
+          </lane>
+          <lane id="-2" type="shoulder" level="false">
+            <width sOffset="0.0" a="0.050000" b="0.0" c="0.0" d="0.0" />
+          </lane>
+        </right>
+      </laneSection>
+    </lanes>
+    <objects>
+      <object id="crosswalk_south" name="crosswalk_south" type="crosswalk" s="2.5500" t="0.0000" length="0.3000" width="0.8000" />
+      <object id="stop_signal" name="stop_signal" type="stopLine" s="2.2000" t="-0.2000" length="0.0400" width="0.4000" />
+      <object id="stop_signal_opposite" name="stop_signal_opposite" type="stopLine" s="2.9000" t="0.2000" length="0.0400" width="0.4000" />
+      <object id="stop_sign" name="stop_sign" type="stopLine" s="11.0000" t="-0.2000" length="0.0400" width="0.4000" />
+    </objects>
+    <signals>
+      <signal id="signal_south" name="signal_south" type="traffic_light" s="2.2000" t="-0.5800" hOffset="3.141593" dynamic="yes" />
+      <signal id="signal_south_opposite" name="signal_south_opposite" type="traffic_light" s="2.9000" t="0.5800" hOffset="0.000000" dynamic="yes" />
+      <signal id="stop_sign_north" name="stop_sign_north" type="sign_stop" s="11.0000" t="-0.5800" hOffset="3.141593" dynamic="no" />
+      <signal id="sign_left_east" name="sign_left_east" type="sign_left" s="6.8000" t="-0.5800" hOffset="3.141593" dynamic="no" />
+    </signals>
+  </road>
+</OpenDRIVE>

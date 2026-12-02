@@ -1,0 +1,70 @@
+{
+  "samples": [
+    {
+      "track": "ring",
+      "style": "default",
+      "img_shape": [
+        480,
+        640
+      ],
+      "depth_bytes": 614400,
+      "depth_valid_pixels": 237743,
+      "depth_min_mm": 153,
+      "depth_median_mm": 319,
+      "depth_max_mm": 5085,
+      "scan_count": 181,
+      "scan_finite_count": 157,
+      "scan_min_m": 0.8,
+      "scan_max_m": 5.9302,
+      "yolo_boxes_with_occlusion": [
+        {
+          "class": "traffic_light_red",
+          "depth_m": 1.367,
+          "occlusion": 0.0
+        }
+      ],
+      "seg_nonzero_pixels": 179419,
+      "seg_label_counts": {
+        "OFF_ROAD": 127781,
+        "ROAD": 172999,
+        "LANE_SOLID": 4544,
+        "LANE_DASHED": 1548,
+        "STOP_LINE": 0,
+        "CROSSWALK": 328
+      }
+    },
+    {
+      "track": "chicane",
+      "style": "holdout",
+      "img_shape": [
+        480,
+        640
+      ],
+      "depth_bytes": 614400,
+      "depth_valid_pixels": 237941,
+      "depth_min_mm": 153,
+      "depth_median_mm": 319,
+      "depth_max_mm": 5550,
+      "scan_count": 181,
+      "scan_finite_count": 147,
+      "scan_min_m": 0.8,
+      "scan_max_m": 5.9913,
+      "yolo_boxes_with_occlusion": [
+        {
+          "class": "traffic_light_red",
+          "depth_m": 0.991,
+          "occlusion": 0.0
+        }
+      ],
+      "seg_nonzero_pixels": 181270,
+      "seg_label_counts": {
+        "OFF_ROAD": 125930,
+        "ROAD": 174396,
+        "LANE_SOLID": 5050,
+        "LANE_DASHED": 1596,
+        "STOP_LINE": 228,
+        "CROSSWALK": 0
+      }
+    }
+  ]
+}

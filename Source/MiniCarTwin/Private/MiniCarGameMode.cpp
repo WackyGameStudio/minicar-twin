@@ -12,6 +12,8 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
 #include "ShaderCompiler.h"
 #include "Track/TrackBuilder.h"
 #include "TwinBridgeSubsystem.h"
@@ -192,8 +194,16 @@ namespace
 		const ATrackBuilder* Track,
 		AMiniCarPawn* Car,
 		const FMiniCarReferee& Referee,
+		const FDynamicTrafficManager& Traffic,
 		const FTwinVehicleState& State,
 		bool bCaptureCamera,
+		bool bCaptureDepth,
+		bool bCaptureScan,
+		double LidarNoiseStdM,
+		double LidarDropoutProb,
+		double ImuNoiseStd,
+		int32 Seed,
+		int32 StepIndex,
 		FTwinLockstepObservation& Out)
 	{
 		Out.SimTime = Referee.SimTime;
@@ -222,6 +232,33 @@ namespace
 			Out.ImgHeight = 0;
 			Out.ImgRgb.Reset();
 		}
+		if (bCaptureDepth && Car)
+		{
+			int32 DepthW = 0, DepthH = 0;
+			Car->CaptureFrontDepthMm(DepthW, DepthH, Out.ImgDepthU16);
+			if (Out.ImgWidth == 0)
+			{
+				Out.ImgWidth = DepthW;
+				Out.ImgHeight = DepthH;
+			}
+		}
+		else
+		{
+			Out.ImgDepthU16.Reset();
+		}
+		if (bCaptureScan && Car && Track)
+		{
+			TArray<FTwinScanObstacle> Obstacles;
+			Track->GetStaticScanObstacles(Obstacles);
+			Traffic.GetScanObstacles(Obstacles);
+			Car->CaptureScan2D(Obstacles, LidarNoiseStdM, LidarDropoutProb, Seed, StepIndex, Out.ScanRangesF32, Out.ScanCount);
+		}
+		else
+		{
+			Out.ScanRangesF32.Reset();
+			Out.ScanCount = 0;
+		}
+		Out.MetricsJson = Referee.BuildMetricsJson(State, Traffic.GetActors(), ImuNoiseStd, Seed, StepIndex);
 		Out.Status = TEXT("ok");
 	}
 }
@@ -263,6 +300,44 @@ void AMiniCarGameMode::ProcessLockstepRequests()
 			Track->ApplyLayoutAndStyle(Args.LayoutId, Args.StyleId);
 			Track->ApplyDomainRandomization(Args.DrSunPitchDeg, Args.DrSunYawDeg, Args.DrExposureEv);
 
+			LidarNoiseStdM = 0.0;
+			LidarDropoutProb = 0.0;
+			ImuNoiseStd = 0.0;
+			TrafficCycleSwitchSec = 5.0;
+			EpisodeSeed = Args.Seed;
+			StepCounter = 0;
+			double TargetDistanceM = 0.0;
+			bool bDeterministicRender = false;
+			FTwinBicycleParams DynParams = Car->GetConfig().Dynamics;
+			if (!Args.ScenarioJson.IsEmpty())
+			{
+				TSharedPtr<FJsonObject> ScenObj;
+				if (FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Args.ScenarioJson), ScenObj) && ScenObj.IsValid())
+				{
+					ScenObj->TryGetNumberField(TEXT("lidar_noise_std_m"), LidarNoiseStdM);
+					ScenObj->TryGetNumberField(TEXT("lidar_dropout_prob"), LidarDropoutProb);
+					ScenObj->TryGetNumberField(TEXT("imu_noise_std"), ImuNoiseStd);
+					ScenObj->TryGetNumberField(TEXT("traffic_cycle_sec"), TrafficCycleSwitchSec);
+					ScenObj->TryGetNumberField(TEXT("target_distance_m"), TargetDistanceM);
+					ScenObj->TryGetBoolField(TEXT("deterministic_render"), bDeterministicRender);
+					ScenObj->TryGetBoolField(TEXT("use_dynamic_bicycle"), DynParams.bUseDynamicModel);
+					double Val = 0.0;
+					if (ScenObj->TryGetNumberField(TEXT("road_friction_mu"), Val) && Val > 0.01)
+					{
+						DynParams.RoadFrictionMu = Val;
+					}
+					if (ScenObj->TryGetNumberField(TEXT("cornering_stiffness_front"), Val) && Val > 0.05)
+					{
+						DynParams.CorneringStiffnessFront = Val;
+					}
+					if (ScenObj->TryGetNumberField(TEXT("cornering_stiffness_rear"), Val) && Val > 0.05)
+					{
+						DynParams.CorneringStiffnessRear = Val;
+					}
+				}
+			}
+			Car->GetMovement()->Params = DynParams;
+
 			bTrafficCycleMode = Args.TrafficLightState.Equals(TEXT("cycle"), ESearchCase::IgnoreCase);
 			const FString InitialLight = bTrafficCycleMode ? TEXT("red") : (Args.TrafficLightState.IsEmpty() ? TEXT("green") : Args.TrafficLightState);
 			Track->SetTrafficLightState(InitialLight);
@@ -271,6 +346,7 @@ void AMiniCarGameMode::ProcessLockstepRequests()
 			Car->Control = EMiniCarControl::External;
 			Car->GetMovement()->bAutoStep = false;
 			Car->SetFrontCameraPitchDeg(Args.DrCamPitchDeg);
+			Car->SetDeterministicCapture(bDeterministicRender);
 
 			FTrackPose2D SpawnPose;
 			const FTrackDefinition& Def = Track->GetTrack();
@@ -285,9 +361,15 @@ void AMiniCarGameMode::ProcessLockstepRequests()
 				SpawnPose.Heading += Args.YawOffsetRad;
 			}
 			Car->SetPoseImmediate(SpawnPose.X, SpawnPose.Y, SpawnPose.Heading);
-			Referee.Reset(Def, Car->GetMovement()->GetState());
+			Traffic.Reset(Def, Args.ScenarioJson);
+			Track->SyncDynamicNpcMeshes(Traffic.GetActors());
+			Referee.Reset(Def, Car->GetMovement()->GetState(), TargetDistanceM);
 
-			FillLockstepObservation(Track, Car, Referee, Car->GetMovement()->GetState(), true, Req->Observation);
+			FillLockstepObservation(
+				Track, Car, Referee, Traffic, Car->GetMovement()->GetState(),
+				true, false, Car->GetConfig().bHasLidar,
+				LidarNoiseStdM, LidarDropoutProb, ImuNoiseStd, EpisodeSeed, StepCounter,
+				Req->Observation);
 			Req->bHandled = true;
 			Req->DoneEvent->Trigger();
 		}
@@ -310,6 +392,9 @@ void AMiniCarGameMode::ProcessLockstepRequests()
 			const FMiniCarBody& Body = Car->GetConfig().Body;
 			const int32 NumSteps = FMath::Max(1, Args.NumSteps);
 
+			TArray<FTrackPose2D> NpcPoses;
+			TArray<FVector2D> NpcHalfSizes;
+			TArray<double> NpcSpeeds;
 			for (int32 StepIdx = 0; StepIdx < NumSteps; ++StepIdx)
 			{
 				Move->StepFixed(1);
@@ -318,10 +403,18 @@ void AMiniCarGameMode::ProcessLockstepRequests()
 					Track->SetTrafficLightState(TEXT("green"));
 					bTrafficCycleMode = false;
 				}
-				Referee.Step(Def, Move->GetState(), Body, Track->GetTrafficLightState(), Hazards, Dt);
+				Traffic.Step(Def, Move->GetState(), Referee.SimTime, Dt);
+				Traffic.GetColliderData(NpcPoses, NpcHalfSizes, NpcSpeeds);
+				Referee.StepWithTraffic(Def, Move->GetState(), Body, Track->GetTrafficLightState(), Hazards, NpcPoses, NpcHalfSizes, NpcSpeeds, Dt);
 			}
+			Track->SyncDynamicNpcMeshes(Traffic.GetActors());
 			Car->SyncVisualsAfterStep();
-			FillLockstepObservation(Track, Car, Referee, Move->GetState(), Args.bCaptureCamera, Req->Observation);
+			++StepCounter;
+			FillLockstepObservation(
+				Track, Car, Referee, Traffic, Move->GetState(),
+				Args.bCaptureCamera, Args.bCaptureDepth, Args.bCaptureScan,
+				LidarNoiseStdM, LidarDropoutProb, ImuNoiseStd, EpisodeSeed, StepCounter,
+				Req->Observation);
 			Req->bHandled = true;
 			Req->DoneEvent->Trigger();
 		}

@@ -8,8 +8,11 @@
 #include "EngineUtils.h"
 #include "GameFramework/PlayerController.h"
 #include "GameFramework/SpringArmComponent.h"
+#include "HAL/UnrealMemory.h"
 #include "InputCoreTypes.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Math/Float16Color.h"
+#include "Math/RandomStream.h"
 #include "MiniCarTwin.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -19,6 +22,8 @@
 #include "TwinJson.h"
 #include "TwinVehicleMovementComponent.h"
 #include "UObject/ConstructorHelpers.h"
+
+#include <limits>
 
 namespace
 {
@@ -79,6 +84,13 @@ AMiniCarPawn::AMiniCarPawn()
 	FrontCapture->bAlwaysPersistRenderingState = true;
 	FrontCapture->CaptureSource = ESceneCaptureSource::SCS_FinalColorLDR;
 	FrontCapture->ShowFlags.SetMotionBlur(false);
+
+	FrontDepthCapture = CreateDefaultSubobject<USceneCaptureComponent2D>(TEXT("FrontDepthCapture"));
+	FrontDepthCapture->SetupAttachment(FrontCamera);
+	FrontDepthCapture->bCaptureEveryFrame = false;
+	FrontDepthCapture->bCaptureOnMovement = false;
+	FrontDepthCapture->bAlwaysPersistRenderingState = false;
+	FrontDepthCapture->CaptureSource = ESceneCaptureSource::SCS_SceneDepth;
 
 	ChaseArm = CreateDefaultSubobject<USpringArmComponent>(TEXT("ChaseArm"));
 	ChaseArm->SetupAttachment(BaseLink);
@@ -212,6 +224,17 @@ void AMiniCarPawn::ApplyConfig()
 			FrontRenderTarget->InitCustomFormat(Camera->Width, Camera->Height, PF_B8G8R8A8, false);
 			FrontCapture->TextureTarget = FrontRenderTarget;
 		}
+		if (FrontDepthCapture)
+		{
+			FrontDepthCapture->FOVAngle = static_cast<float>(Camera->HorizontalFovDeg());
+			if (!FrontDepthTarget)
+			{
+				FrontDepthTarget = NewObject<UTextureRenderTarget2D>(this);
+			}
+			FrontDepthTarget->bAutoGenerateMips = false;
+			FrontDepthTarget->InitCustomFormat(Camera->Width, Camera->Height, PF_FloatRGBA, false);
+			FrontDepthCapture->TextureTarget = FrontDepthTarget;
+		}
 		if (!Camera->IsCentredSquarePixel())
 		{
 			UE_LOG(LogMiniCarTwin, Warning, TEXT("Camera '%s': fx != fy or an off-centre principal point is not reproduced by the viewport camera"), *Camera->Name);
@@ -305,6 +328,115 @@ bool AMiniCarPawn::CaptureFrontRgb(int32& OutWidth, int32& OutHeight, TArray<uin
 		OutRgb[Index * 3 + 2] = P.B;
 	}
 	return true;
+}
+
+bool AMiniCarPawn::CaptureFrontDepthMm(int32& OutWidth, int32& OutHeight, TArray<uint8>& OutDepthU16)
+{
+	OutWidth = 0;
+	OutHeight = 0;
+	OutDepthU16.Reset();
+	if (!FrontDepthCapture || !FrontDepthTarget)
+	{
+		return false;
+	}
+	FrontDepthCapture->CaptureScene();
+	FTextureRenderTargetResource* Resource = FrontDepthTarget->GameThread_GetRenderTargetResource();
+	if (!Resource)
+	{
+		return false;
+	}
+	TArray<FFloat16Color> Pixels;
+	if (!Resource->ReadFloat16Pixels(Pixels))
+	{
+		return false;
+	}
+	OutWidth = FrontDepthTarget->SizeX;
+	OutHeight = FrontDepthTarget->SizeY;
+	OutDepthU16.SetNumUninitialized(Pixels.Num() * sizeof(uint16));
+	uint16* Dst = reinterpret_cast<uint16*>(OutDepthU16.GetData());
+	for (int32 Index = 0; Index < Pixels.Num(); ++Index)
+	{
+		const float DepthCm = Pixels[Index].R.GetFloat();
+		const float DepthMm = (FMath::IsFinite(DepthCm) && DepthCm > 0.0f) ? (DepthCm * 10.0f) : 65535.0f;
+		Dst[Index] = static_cast<uint16>(FMath::Clamp(FMath::RoundToInt(DepthMm), 0, 65535));
+	}
+	return true;
+}
+
+void AMiniCarPawn::CaptureScan2D(
+	TConstArrayView<FTwinScanObstacle> Obstacles,
+	double NoiseStdM,
+	double DropoutProb,
+	int32 Seed,
+	int32 StepIndex,
+	TArray<uint8>& OutRangesF32,
+	int32& OutCount) const
+{
+	OutRangesF32.Reset();
+	OutCount = 0;
+	if (!Movement)
+	{
+		return;
+	}
+	FTwinScan2DParams Params = Config.Lidar;
+	if (!Config.bHasLidar)
+	{
+		Params.MountPosition = FVector2D(0.28, 0.0);
+		Params.AngleMinDeg = -135.0;
+		Params.AngleMaxDeg = 135.0;
+		Params.ResolutionDeg = 1.5;
+		Params.RangeMin = 0.05;
+		Params.RangeMax = 6.0;
+	}
+
+	const FTwinVehicleState State = Movement->GetState();
+	FTwinLaserScan Scan;
+	TwinScan2D::Scan(Params, FVector2D(State.X, State.Y), State.Yaw, Obstacles, Params.RangeMax, 0, Scan);
+
+	if (NoiseStdM > 0.0 || DropoutProb > 0.0)
+	{
+		FRandomStream Rng(Seed * 1000003 + StepIndex * 7919 + 17);
+		for (int32 i = 0; i < Scan.Ranges.Num(); ++i)
+		{
+			float& R = Scan.Ranges[i];
+			if (!FMath::IsFinite(R))
+			{
+				continue;
+			}
+			if (DropoutProb > 0.0 && Rng.FRand() < DropoutProb)
+			{
+				R = std::numeric_limits<float>::infinity();
+				continue;
+			}
+			if (NoiseStdM > 0.0)
+			{
+				const double U1 = FMath::Max(1e-7, static_cast<double>(Rng.FRand()));
+				const double U2 = static_cast<double>(Rng.FRand());
+				const double Z = FMath::Sqrt(-2.0 * FMath::Loge(U1)) * FMath::Cos(2.0 * UE_PI * U2);
+				R = static_cast<float>(FMath::Clamp(static_cast<double>(R) + NoiseStdM * Z, Params.RangeMin, Params.RangeMax));
+			}
+		}
+	}
+
+	OutCount = Scan.Ranges.Num();
+	if (OutCount > 0)
+	{
+		OutRangesF32.SetNumUninitialized(OutCount * sizeof(float));
+		FMemory::Memcpy(OutRangesF32.GetData(), Scan.Ranges.GetData(), OutCount * sizeof(float));
+	}
+}
+
+void AMiniCarPawn::SetDeterministicCapture(bool bDeterministic)
+{
+	if (!FrontCapture)
+	{
+		return;
+	}
+	// Preserve rendering state so UE5 EyeAdaptation / AutoExposureBias remains initialized across captures
+	FrontCapture->bAlwaysPersistRenderingState = true;
+	FrontCapture->ShowFlags.SetTemporalAA(!bDeterministic);
+	FrontCapture->ShowFlags.SetAntiAliasing(!bDeterministic);
+	FrontCapture->ShowFlags.SetMotionBlur(!bDeterministic);
 }
 
 void AMiniCarPawn::Tick(float DeltaSeconds)

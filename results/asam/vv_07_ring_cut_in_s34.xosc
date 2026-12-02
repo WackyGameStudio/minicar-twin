@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<OpenSCENARIO>
+  <FileHeader revMajor="1" revMinor="2" date="2026-12-02T12:24:31Z" description="MiniCarTwin V&amp;V scenario vv_07_ring_cut_in_s34" author="MiniCarTwin" />
+  <RoadNetwork>
+    <LogicFile filepath="ring.xodr" />
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="ego">
+      <Vehicle name="minicar_1_10" vehicleCategory="car">
+        <Performance maxSpeed="1.2" maxAcceleration="2.0" maxDeceleration="4.0" />
+        <BoundingBox>
+          <Center x="0.13" y="0.0" z="0.06" />
+          <Dimensions width="0.19" length="0.44" height="0.12" />
+        </BoundingBox>
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="cutin_car">
+      <Vehicle name="npc_minicar" vehicleCategory="car">
+        <Performance maxSpeed="1.0" maxAcceleration="2.0" maxDeceleration="4.0" />
+        <BoundingBox>
+          <Center x="0.0" y="0.0" z="0.06" />
+          <Dimensions width="0.18" length="0.42" height="0.11" />
+        </BoundingBox>
+      </Vehicle>
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <Private entityRef="ego">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RoadPosition roadId="1" s="0.3500" t="-0.2000" />
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+        </Private>
+        <Private entityRef="cutin_car">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RoadPosition roadId="1" s="3.4000" t="0.2000" />
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+    <Story name="vv_story">
+      <Act name="vv_act">
+        <ManeuverGroup maximumExecutionCount="1" name="mg_cutin_car">
+          <Actors selectTriggeringEntities="false">
+            <EntityRef entityRef="cutin_car" />
+          </Actors>
+          <Maneuver name="man_cutin_car">
+            <Event name="ev_cutin_car" priority="overwrite">
+              <Action name="act_cutin_car">
+                <PrivateAction>
+                  <LateralAction>
+                    <LaneChangeAction>
+                      <LaneChangeActionDynamics dynamicsShape="sinusoidal" value="1.3000" dynamicsDimension="time" />
+                      <LaneChangeTarget>
+                        <AbsoluteTargetLane value="-1" />
+                      </LaneChangeTarget>
+                    </LaneChangeAction>
+                  </LateralAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="trig_cutin_car" delay="0" conditionEdge="rising">
+                    <ByEntityCondition>
+                      <TriggeringEntities triggeringEntitiesRule="any">
+                        <EntityRef entityRef="ego" />
+                      </TriggeringEntities>
+                      <EntityCondition>
+                        <RelativeDistanceCondition entityRef="cutin_car" relativeDistanceType="longitudinal" value="2.3000" freespace="false" rule="lessThan" />
+                      </EntityCondition>
+                    </ByEntityCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
+        </ManeuverGroup>
+      </Act>
+    </Story>
+  </Storyboard>
+</OpenSCENARIO>

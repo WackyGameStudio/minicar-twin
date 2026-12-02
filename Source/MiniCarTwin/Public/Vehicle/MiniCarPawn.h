@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/Pawn.h"
 #include "Track/TrackDefinition.h"
+#include "TwinScan2D.h"
 #include "Vehicle/MiniCarVehicleConfig.h"
 #include "MiniCarPawn.generated.h"
 
@@ -93,6 +94,22 @@ public:
 	/** Capture the front camera into tightly packed 8-bit RGB bytes (Width * Height * 3). */
 	bool CaptureFrontRgb(int32& OutWidth, int32& OutHeight, TArray<uint8>& OutRgb);
 
+	/** Capture front camera linear scene depth into packed little-endian uint16 millimetres (Width * Height * 2). */
+	bool CaptureFrontDepthMm(int32& OutWidth, int32& OutHeight, TArray<uint8>& OutDepthU16);
+
+	/** Run deterministic 2D LiDAR scan (with optional Gaussian noise & dropout) packed as little-endian float32. */
+	void CaptureScan2D(
+		TConstArrayView<FTwinScanObstacle> Obstacles,
+		double NoiseStdM,
+		double DropoutProb,
+		int32 Seed,
+		int32 StepIndex,
+		TArray<uint8>& OutRangesF32,
+		int32& OutCount) const;
+
+	/** Toggle deterministic offscreen rendering flags (disables TemporalAA / persistence across resets). */
+	void SetDeterministicCapture(bool bDeterministic);
+
 protected:
 	virtual void BeginPlay() override;
 
@@ -128,6 +145,12 @@ protected:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UTextureRenderTarget2D> FrontRenderTarget;
+
+	UPROPERTY(VisibleAnywhere, Category = "MiniCar")
+	TObjectPtr<USceneCaptureComponent2D> FrontDepthCapture;
+
+	UPROPERTY(Transient)
+	TObjectPtr<UTextureRenderTarget2D> FrontDepthTarget;
 
 	UPROPERTY(VisibleAnywhere, Category = "MiniCar")
 	TObjectPtr<USpringArmComponent> ChaseArm;

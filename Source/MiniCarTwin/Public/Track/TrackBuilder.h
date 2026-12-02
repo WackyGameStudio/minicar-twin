@@ -2,7 +2,9 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
+#include "Track/DynamicTraffic.h"
 #include "Track/TrackDefinition.h"
+#include "TwinScan2D.h"
 #include "TrackBuilder.generated.h"
 
 class UCameraComponent;
@@ -101,6 +103,12 @@ public:
 	/** Apply domain randomization lighting and manual exposure to world DirectionalLight & PostProcessVolume. */
 	void ApplyDomainRandomization(double SunPitchDeg, double SunYawDeg, double ExposureEv);
 
+	/** Populate static 2D LiDAR obstacles (4 perimeter walls, props, and active hazards). */
+	void GetStaticScanObstacles(TArray<FTwinScanObstacle>& OutObstacles) const;
+
+	/** Sync pooled transient meshes for dynamic traffic actors (vehicles & pedestrians). */
+	void SyncDynamicNpcMeshes(const TArray<FDynamicNpcActor>& Npcs);
+
 protected:
 	virtual void PostInitializeComponents() override;
 
@@ -153,6 +161,9 @@ private:
 
 	UPROPERTY(Transient)
 	TObjectPtr<UStaticMeshComponent> DynamicHazardMesh;
+
+	UPROPERTY(Transient)
+	TArray<TObjectPtr<UStaticMeshComponent>> DynamicNpcMeshes;
 
 	FString ActiveTrafficLightState = TEXT("green");
 	bool bHazardOverride = false;

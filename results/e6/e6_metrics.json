@@ -1,0 +1,169 @@
+{
+  "seeds": [
+    42,
+    100,
+    2026
+  ],
+  "epochs": 25,
+  "train_frames": 800,
+  "yolo_dr_final_clean": {
+    "mAP50": {
+      "mean": 0.9999,
+      "std": 0.0001
+    },
+    "mAP50_95": {
+      "mean": 0.9701,
+      "std": 0.0045
+    },
+    "precision": {
+      "mean": 0.9947,
+      "std": 0.0005
+    },
+    "recall": {
+      "mean": 0.9965,
+      "std": 0.0029
+    },
+    "inference_ms": {
+      "mean": 1.6933,
+      "std": 0.3465
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 0.9997,
+        "std": 0.0003
+      },
+      "hazard": {
+        "mean": 0.9998,
+        "std": 0.0002
+      }
+    }
+  },
+  "yolo_dr_e6_final_clean": {
+    "mAP50": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "mAP50_95": {
+      "mean": 0.9754,
+      "std": 0.0027
+    },
+    "precision": {
+      "mean": 0.9912,
+      "std": 0.0018
+    },
+    "recall": {
+      "mean": 0.9994,
+      "std": 0.0008
+    },
+    "inference_ms": {
+      "mean": 1.8067,
+      "std": 0.0262
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "hazard": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
+  },
+  "yolo_dr_final_degraded": {
+    "mAP50": {
+      "mean": 0.9999,
+      "std": 0.0
+    },
+    "mAP50_95": {
+      "mean": 0.8586,
+      "std": 0.0227
+    },
+    "precision": {
+      "mean": 0.9944,
+      "std": 0.0035
+    },
+    "recall": {
+      "mean": 0.9926,
+      "std": 0.0047
+    },
+    "inference_ms": {
+      "mean": 1.4767,
+      "std": 0.252
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 0.9998,
+        "std": 0.0001
+      },
+      "hazard": {
+        "mean": 0.9999,
+        "std": 0.0001
+      }
+    }
+  },
+  "yolo_dr_e6_final_degraded": {
+    "mAP50": {
+      "mean": 1.0,
+      "std": 0.0
+    },
+    "mAP50_95": {
+      "mean": 0.9236,
+      "std": 0.0039
+    },
+    "precision": {
+      "mean": 0.9964,
+      "std": 0.0011
+    },
+    "recall": {
+      "mean": 0.999,
+      "std": 0.001
+    },
+    "inference_ms": {
+      "mean": 1.5433,
+      "std": 0.205
+    },
+    "per_class_ap50": {
+      "traffic_light_red": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "traffic_light_green": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "sign_stop": {
+        "mean": 1.0,
+        "std": 0.0
+      },
+      "hazard": {
+        "mean": 1.0,
+        "std": 0.0
+      }
+    }
+  }
+}

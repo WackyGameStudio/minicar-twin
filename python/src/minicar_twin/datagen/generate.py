@@ -26,6 +26,7 @@ from minicar_twin.ue_runner import launch_ue_lockstep
 from twin_common.lockstep import TwinLockstepClient
 
 DATASETS_DIR = DATA_DIR / "datasets"
+HOLDOUT_SPECS = ("holdout_eval", "val_holdout", "final_holdout")
 
 BOX_COLORS = {
     "traffic_light_red": (255, 64, 64),
@@ -52,48 +53,51 @@ def _plan_frames(
     count: int,
     seed: int,
 ) -> list[dict]:
+    """Plan deterministic 5-bucket balanced capture frames for base, DR, or holdout splits."""
     rng = random.Random(seed)
-    is_holdout = spec_name == "holdout_eval"
+    is_holdout = spec_name in HOLDOUT_SPECS
     is_dr = spec_name == "train_dr"
     layout_id = "chicane" if is_holdout else "ring"
     layout = load_layout(LAYOUTS_DIR / f"{layout_id}.json")
     road = layout.road("main").road
 
-    # Locate key props along the road so all 4 target classes are well balanced
     sig_s = next(p.placement.s for p in layout.props if p.type == "traffic_light")
     stop_s = next(p.placement.s for p in layout.props if p.type == "sign_stop")
 
     frames: list[dict] = []
     for idx in range(count):
-        bucket = idx % 4
+        bucket = idx % 5
         hazard_enabled = False
         hazard_s = 0.0
-        # Balance red vs green evenly within every bucket (including bucket == 0)
-        light_state = "red" if ((idx // 4) % 2 == 0) else "green"
+        light_state = "red" if ((idx // 5) % 2 == 0) else "green"
 
-        if bucket == 0:
-            # Approach traffic light along the straight before the signal
-            min_back = 1.15 if layout_id == "chicane" else 1.05
-            max_back = min(2.85, sig_s - 0.05) if sig_s > 1.80 else min(1.48, sig_s - 0.02)
-            s = road.wrap(sig_s - rng.uniform(min_back, max(min_back + 0.10, max_back)))
-        elif bucket == 1:
-            # Approach stop sign (0.65..2.80 m before sign)
-            max_back = min(2.80, stop_s - 0.10) if layout_id == "ring" else 1.65
-            s = road.wrap(stop_s - rng.uniform(0.65, max(0.95, max_back)))
-            if rng.random() < 0.35:
+        if bucket in (0, 1):
+            # Dedicated balanced red (0) and green (1) traffic-light approaches
+            light_state = "red" if bucket == 0 else "green"
+            min_back = 1.35 if layout_id == "chicane" else 1.30
+            max_back = min(2.85, sig_s - 0.03) if sig_s > 1.80 else 1.70
+            s = road.wrap(sig_s - rng.uniform(min_back, max(min_back + 0.08, max_back)))
+            if rng.random() < 0.25:
+                hazard_enabled = True
+                hazard_s = road.wrap(s + rng.uniform(0.80, 1.50))
+        elif bucket == 2:
+            # Stop sign approach along straight before stop_sign
+            max_back = min(2.80, stop_s - 0.10) if layout_id == "ring" else 2.35
+            s = road.wrap(stop_s - rng.uniform(0.95, max(1.15, max_back)))
+            if rng.random() < 0.30:
                 hazard_enabled = True
                 hazard_s = road.wrap(s + rng.uniform(0.80, 1.80))
-        elif bucket == 2:
+        elif bucket == 3:
             # Hazard obstacle anywhere along the loop
             s = rng.uniform(0.0, road.length)
             hazard_enabled = True
             hazard_s = road.wrap(s + rng.uniform(0.70, 2.10))
         else:
-            # Diverse curve / straight viewpoint (sometimes with hazard, sometimes empty background)
+            # Diverse curve / straight viewpoint (40% with hazard, 60% clean/mixed background)
             s = rng.uniform(0.0, road.length)
-            if rng.random() < 0.45:
+            if rng.random() < 0.40:
                 hazard_enabled = True
-                hazard_s = road.wrap(s + rng.uniform(0.75, 2.30))
+                hazard_s = road.wrap(s + rng.uniform(0.75, 2.20))
 
         if is_dr:
             style_id = "train_dr" if (idx % 2 == 1) else "default"
@@ -108,9 +112,9 @@ def _plan_frames(
             sun_pitch = rng.uniform(-68.0, -32.0)
             sun_yaw = rng.uniform(0.0, 360.0)
             exposure_ev = rng.uniform(11.9, 13.1)
-            cam_pitch = rng.uniform(17.5, 22.5)
+            cam_pitch = rng.uniform(18.0, 22.0)
             lat = rng.uniform(-0.26, -0.14)
-            yaw_off = rng.uniform(-0.10, 0.10)
+            yaw_off = rng.uniform(-0.09, 0.09)
         else:
             style_id = "default"
             sun_pitch = -50.0
@@ -157,7 +161,7 @@ def capture_dataset(
     for sub in ("images/train", "images/val", "labels/train", "labels/val", "samples"):
         (out_dir / sub).mkdir(parents=True, exist_ok=True)
 
-    is_holdout = spec_name == "holdout_eval"
+    is_holdout = spec_name in HOLDOUT_SPECS
     class_counts = {name: 0 for name in CLASS_NAMES}
     sha_manifest: dict[str, str] = {}
     rgb_stats = {"min_mean": 255.0, "max_mean": 0.0}
@@ -243,7 +247,7 @@ def capture_dataset(
     )
     (out_dir / "data.yaml").write_text(yaml_text, encoding="utf-8")
 
-    summary = {
+    return {
         "dataset": spec_name,
         "frames": count,
         "seed": seed,
@@ -251,7 +255,6 @@ def capture_dataset(
         "rgb_mean_luma_range": [round(rgb_stats["min_mean"], 2), round(rgb_stats["max_mean"], 2)],
         "image_sha256_prefix": sha_manifest,
     }
-    return summary
 
 
 def main() -> None:
@@ -260,9 +263,10 @@ def main() -> None:
     parser.add_argument("--launch-ue", action="store_true", help="Launch and terminate UE5 offscreen automatically")
     parser.add_argument("--port", type=int, default=50071)
     parser.add_argument("--smoke", action="store_true", help="Capture 8 smoke frames for visual verification")
-    parser.add_argument("--base-count", type=int, default=240)
-    parser.add_argument("--dr-count", type=int, default=340)
-    parser.add_argument("--holdout-count", type=int, default=120)
+    parser.add_argument("--base-count", type=int, default=600)
+    parser.add_argument("--dr-count", type=int, default=600)
+    parser.add_argument("--val-holdout-count", type=int, default=300)
+    parser.add_argument("--final-holdout-count", type=int, default=300)
     args = parser.parse_args()
 
     ctx = launch_ue_lockstep(port=args.port, log_name="MiniCarDatagen.log") if args.launch_ue else nullcontext(args.address)
@@ -271,15 +275,16 @@ def main() -> None:
         client.wait_until_ready(timeout=60.0)
 
         if args.smoke:
-            s1 = capture_dataset(client, "train_base", 4, 101, DATASETS_DIR / "smoke_ring", sample_count=4)
-            s2 = capture_dataset(client, "holdout_eval", 4, 303, DATASETS_DIR / "smoke_chicane", sample_count=4)
+            s1 = capture_dataset(client, "train_base", 5, 101, DATASETS_DIR / "smoke_ring", sample_count=5)
+            s2 = capture_dataset(client, "final_holdout", 5, 404, DATASETS_DIR / "smoke_chicane", sample_count=5)
             print(json.dumps({"smoke_ring": s1["rgb_mean_luma_range"], "smoke_chicane": s2["rgb_mean_luma_range"], "ring_classes": s1["class_counts"], "chicane_classes": s2["class_counts"]}, indent=2))
             return
 
         manifest = {
             "train_base": capture_dataset(client, "train_base", args.base_count, 101, DATASETS_DIR / "train_base"),
             "train_dr": capture_dataset(client, "train_dr", args.dr_count, 202, DATASETS_DIR / "train_dr"),
-            "holdout_eval": capture_dataset(client, "holdout_eval", args.holdout_count, 303, DATASETS_DIR / "holdout_eval"),
+            "val_holdout": capture_dataset(client, "val_holdout", args.val_holdout_count, 303, DATASETS_DIR / "val_holdout"),
+            "final_holdout": capture_dataset(client, "final_holdout", args.final_holdout_count, 404, DATASETS_DIR / "final_holdout"),
         }
         manifest_dir = REPO_ROOT / "results" / "datagen"
         manifest_dir.mkdir(parents=True, exist_ok=True)

@@ -1,0 +1,151 @@
+{
+  "env_bench": {
+    "steps": 300,
+    "elapsed_s": 0.619,
+    "steps_per_sec": 484.36,
+    "realtime_factor_20hz": 24.22,
+    "obs_shape": [
+      43
+    ]
+  },
+  "training": {
+    "ppo_naive": {
+      "pretrain_steps": 80000,
+      "pretrain_wall_s": 280.45,
+      "ue5_finetune_steps": 20480,
+      "ue5_wall_s": 77.21,
+      "ue5_train_fps": 265.26
+    },
+    "ppo_shaped": {
+      "pretrain_steps": 80000,
+      "pretrain_wall_s": 318.66,
+      "ue5_finetune_steps": 20480,
+      "ue5_wall_s": 80.68,
+      "ue5_train_fps": 253.85
+    }
+  },
+  "summary_chicane_zero_shot": {
+    "ppo_naive": {
+      "mean_driving_score": 1.0,
+      "mean_route_completion": 1.0,
+      "mean_lat_err_m": 0.2597,
+      "mean_max_abs_jerk": 400.0,
+      "collisions": 0,
+      "off_track": 0
+    },
+    "ppo_shaped": {
+      "mean_driving_score": 0.6367,
+      "mean_route_completion": 0.7733,
+      "mean_lat_err_m": 0.0294,
+      "mean_max_abs_jerk": 900.0,
+      "collisions": 2,
+      "off_track": 0
+    }
+  },
+  "scenarios": [
+    {
+      "policy": "ppo_naive",
+      "track": "chicane",
+      "scenario": "static",
+      "episode_return": 23.816,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "collisions": 0,
+      "off_track": 0,
+      "mean_lat_err_m": 0.2461,
+      "max_lat_err_m": 0.4771,
+      "max_abs_jerk": 400.0
+    },
+    {
+      "policy": "ppo_naive",
+      "track": "chicane",
+      "scenario": "lead_slow",
+      "episode_return": 18.171,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "collisions": 0,
+      "off_track": 0,
+      "mean_lat_err_m": 0.2742,
+      "max_lat_err_m": 0.486,
+      "max_abs_jerk": 400.0
+    },
+    {
+      "policy": "ppo_naive",
+      "track": "chicane",
+      "scenario": "pedestrian_cross",
+      "episode_return": 22.448,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "collisions": 0,
+      "off_track": 0,
+      "mean_lat_err_m": 0.2431,
+      "max_lat_err_m": 0.4492,
+      "max_abs_jerk": 400.0
+    },
+    {
+      "policy": "ppo_naive",
+      "track": "chicane",
+      "scenario": "cut_in",
+      "episode_return": 17.974,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "collisions": 0,
+      "off_track": 0,
+      "mean_lat_err_m": 0.2756,
+      "max_lat_err_m": 0.4772,
+      "max_abs_jerk": 400.0
+    },
+    {
+      "policy": "ppo_shaped",
+      "track": "chicane",
+      "scenario": "static",
+      "episode_return": 67.938,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "collisions": 0,
+      "off_track": 0,
+      "mean_lat_err_m": 0.0286,
+      "max_lat_err_m": 0.124,
+      "max_abs_jerk": 800.0
+    },
+    {
+      "policy": "ppo_shaped",
+      "track": "chicane",
+      "scenario": "lead_slow",
+      "episode_return": 22.959,
+      "driving_score": 0.313,
+      "route_completion": 0.626,
+      "collisions": 1,
+      "off_track": 0,
+      "mean_lat_err_m": 0.0237,
+      "max_lat_err_m": 0.0737,
+      "max_abs_jerk": 1200.0
+    },
+    {
+      "policy": "ppo_shaped",
+      "track": "chicane",
+      "scenario": "pedestrian_cross",
+      "episode_return": 69.607,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "collisions": 0,
+      "off_track": 0,
+      "mean_lat_err_m": 0.0208,
+      "max_lat_err_m": 0.0691,
+      "max_abs_jerk": 800.0
+    },
+    {
+      "policy": "ppo_shaped",
+      "track": "chicane",
+      "scenario": "cut_in",
+      "episode_return": 13.659,
+      "driving_score": 0.2337,
+      "route_completion": 0.4674,
+      "collisions": 1,
+      "off_track": 0,
+      "mean_lat_err_m": 0.0446,
+      "max_lat_err_m": 0.1564,
+      "max_abs_jerk": 800.0
+    }
+  ]
+}

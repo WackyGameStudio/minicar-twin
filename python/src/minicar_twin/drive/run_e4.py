@@ -20,15 +20,21 @@ from twin_common.lockstep import TwinLockstepClient
 DEFAULT_WEIGHTS = REPO_ROOT / "data" / "runs" / "yolo_dr" / "weights" / "best.pt"
 
 
-def make_yolo_detector(weights_path: Path, conf_thresh: float = 0.35) -> Callable[[np.ndarray], list[Detection]]:
+def make_yolo_detector(
+    weights_path: Path,
+    conf_thresh: float = 0.35,
+    device: str | int = "auto",
+) -> Callable[[np.ndarray], list[Detection]]:
+    import torch
     from ultralytics import YOLO
 
+    resolved_device: str | int = (0 if torch.cuda.is_available() else "cpu") if device == "auto" else device
     model = YOLO(str(weights_path))
 
     def _detect(rgb: np.ndarray) -> list[Detection]:
         # Ultralytics expects BGR if numpy array is passed; convert RGB -> BGR
         bgr = rgb[:, :, ::-1]
-        res = model.predict(bgr, imgsz=480, conf=conf_thresh, device="cpu", verbose=False)[0]
+        res = model.predict(bgr, imgsz=480, conf=conf_thresh, device=resolved_device, verbose=False)[0]
         out: list[Detection] = []
         if res.boxes is None:
             return out
@@ -259,12 +265,20 @@ SCENARIOS = [
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run closed-loop E4 evaluation scenarios in MiniCarTwin UE5.")
     parser.add_argument("--weights", type=Path, default=DEFAULT_WEIGHTS)
+    parser.add_argument("--backend", choices=("torch", "onnx"), default="torch", help="Detector runtime backend.")
     parser.add_argument("--address", default="127.0.0.1:50071")
     parser.add_argument("--launch-ue", action="store_true")
     parser.add_argument("--port", type=int, default=50071)
+    parser.add_argument("--device", default="auto", help="YOLO inference device ('auto', 'cpu', or CUDA index)")
     args = parser.parse_args()
 
-    detector = make_yolo_detector(args.weights)
+    if args.backend == "onnx" or args.weights.suffix.lower() == ".onnx":
+        from minicar_twin.infer.onnx_runtime import OnnxYoloDetector
+
+        onnx_path = args.weights if args.weights.suffix.lower() == ".onnx" else (REPO_ROOT / "data" / "models" / "yolo11n_minicar.onnx")
+        detector = OnnxYoloDetector(onnx_path, conf_thresh=0.35)
+    else:
+        detector = make_yolo_detector(args.weights, device=args.device)
     agent = MiniCarPerceptionAgent(detector)
 
     docs_img_dir = REPO_ROOT / "docs" / "images"

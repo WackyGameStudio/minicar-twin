@@ -1,0 +1,78 @@
+{
+  "deterministic_render": true,
+  "r1_determinism": [
+    {
+      "scenario": "ring_red_to_green_cycle",
+      "trials": 3,
+      "steps": 61,
+      "physics_deterministic": true,
+      "frame_bit_exact": false,
+      "frame_hash_match_rate": 0.0,
+      "max_pos_err_m": 0.0,
+      "max_yaw_err_rad": 0.0,
+      "passed": true,
+      "mean_frame_abs_diff": 0.5243,
+      "max_frame_abs_diff": 20
+    },
+    {
+      "scenario": "chicane_unseen_clear_lap",
+      "trials": 3,
+      "steps": 61,
+      "physics_deterministic": true,
+      "frame_bit_exact": false,
+      "frame_hash_match_rate": 0.0,
+      "max_pos_err_m": 0.0,
+      "max_yaw_err_rad": 0.0,
+      "passed": true,
+      "mean_frame_abs_diff": 0.7961,
+      "max_frame_abs_diff": 21
+    }
+  ],
+  "l1_latency_ms": {
+    "step_no_cam_ms": {
+      "count": 100,
+      "mean": 3.265,
+      "p50": 3.179,
+      "p95": 3.969,
+      "p99": 4.929,
+      "max": 6.689
+    },
+    "step_with_cam_ms": {
+      "count": 100,
+      "mean": 16.427,
+      "p50": 15.895,
+      "p95": 18.859,
+      "p99": 26.599,
+      "max": 28.798
+    },
+    "capture_overhead_ms": {
+      "mean": 13.162,
+      "p50": 12.716,
+      "p95": 14.89
+    },
+    "lane_cv_ms": {
+      "count": 100,
+      "mean": 1.802,
+      "p50": 1.782,
+      "p95": 2.406,
+      "p99": 2.64,
+      "max": 3.005
+    },
+    "yolo_cpu_ms": {
+      "count": 100,
+      "mean": 57.811,
+      "p50": 56.613,
+      "p95": 76.932,
+      "p99": 81.014,
+      "max": 90.666
+    },
+    "yolo_cuda_ms": {
+      "count": 100,
+      "mean": 40.373,
+      "p50": 39.83,
+      "p95": 50.892,
+      "p99": 58.922,
+      "max": 62.03
+    }
+  }
+}

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="utf-8"?>
+<OpenSCENARIO>
+  <FileHeader revMajor="1" revMinor="2" date="2026-12-02T12:24:31Z" description="MiniCarTwin V&amp;V scenario vv_05_ring_ped_cross_s32" author="MiniCarTwin" />
+  <RoadNetwork>
+    <LogicFile filepath="ring.xodr" />
+  </RoadNetwork>
+  <Entities>
+    <ScenarioObject name="ego">
+      <Vehicle name="minicar_1_10" vehicleCategory="car">
+        <Performance maxSpeed="1.2" maxAcceleration="2.0" maxDeceleration="4.0" />
+        <BoundingBox>
+          <Center x="0.13" y="0.0" z="0.06" />
+          <Dimensions width="0.19" length="0.44" height="0.12" />
+        </BoundingBox>
+      </Vehicle>
+    </ScenarioObject>
+    <ScenarioObject name="ped_cross">
+      <Pedestrian model="mini_pedestrian" mass="0.8" name="ped_cross" pedestrianCategory="pedestrian">
+        <BoundingBox>
+          <Center x="0.0" y="0.0" z="0.12" />
+          <Dimensions width="0.14" length="0.14" height="0.24" />
+        </BoundingBox>
+      </Pedestrian>
+    </ScenarioObject>
+  </Entities>
+  <Storyboard>
+    <Init>
+      <Actions>
+        <Private entityRef="ego">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RoadPosition roadId="1" s="0.3500" t="-0.2000" />
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+        </Private>
+        <Private entityRef="ped_cross">
+          <PrivateAction>
+            <TeleportAction>
+              <Position>
+                <RoadPosition roadId="1" s="3.2000" t="-0.5800" />
+              </Position>
+            </TeleportAction>
+          </PrivateAction>
+        </Private>
+      </Actions>
+    </Init>
+    <Story name="vv_story">
+      <Act name="vv_act">
+        <ManeuverGroup maximumExecutionCount="1" name="mg_ped_cross">
+          <Actors selectTriggeringEntities="false">
+            <EntityRef entityRef="ped_cross" />
+          </Actors>
+          <Maneuver name="man_ped_cross">
+            <Event name="ev_ped_cross" priority="overwrite">
+              <Action name="act_ped_cross">
+                <PrivateAction>
+                  <LateralAction>
+                    <LaneOffsetAction continuous="false">
+                      <LaneOffsetActionDynamics shape="linear" maxLateralAcc="2.0" />
+                      <LaneOffsetTarget>
+                        <AbsoluteTargetLaneOffset value="0.4500" />
+                      </LaneOffsetTarget>
+                    </LaneOffsetAction>
+                  </LateralAction>
+                </PrivateAction>
+              </Action>
+              <StartTrigger>
+                <ConditionGroup>
+                  <Condition name="trig_ped_cross" delay="0" conditionEdge="rising">
+                    <ByEntityCondition>
+                      <TriggeringEntities triggeringEntitiesRule="any">
+                        <EntityRef entityRef="ego" />
+                      </TriggeringEntities>
+                      <EntityCondition>
+                        <RelativeDistanceCondition entityRef="ped_cross" relativeDistanceType="longitudinal" value="2.5000" freespace="false" rule="lessThan" />
+                      </EntityCondition>
+                    </ByEntityCondition>
+                  </Condition>
+                </ConditionGroup>
+              </StartTrigger>
+            </Event>
+          </Maneuver>
+        </ManeuverGroup>
+      </Act>
+    </Story>
+  </Storyboard>
+</OpenSCENARIO>

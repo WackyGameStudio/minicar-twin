@@ -1,0 +1,157 @@
+{
+  "braking_1_4_mps": [
+    {
+      "mu": 0.9,
+      "use_dynamic": true,
+      "kinematic_ref_m": 0.245,
+      "braking_dist_m": 0.245
+    },
+    {
+      "mu": 0.65,
+      "use_dynamic": true,
+      "kinematic_ref_m": 0.245,
+      "braking_dist_m": 0.245
+    },
+    {
+      "mu": 0.45,
+      "use_dynamic": true,
+      "kinematic_ref_m": 0.245,
+      "braking_dist_m": 0.245
+    },
+    {
+      "mu": 0.35,
+      "use_dynamic": true,
+      "kinematic_ref_m": 0.245,
+      "braking_dist_m": 0.2854
+    },
+    {
+      "mu": 0.25,
+      "use_dynamic": true,
+      "kinematic_ref_m": 0.245,
+      "braking_dist_m": 0.3996
+    }
+  ],
+  "cornering": [
+    {
+      "track": "ring",
+      "use_dynamic": false,
+      "mu": 0.9,
+      "cruise_speed_mps": 1.35,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "off_track": 0,
+      "max_lane_error_m": 0.0359,
+      "max_abs_slip_deg": 0.0
+    },
+    {
+      "track": "chicane",
+      "use_dynamic": true,
+      "mu": 0.9,
+      "cruise_speed_mps": 0.65,
+      "driving_score": 0.8678,
+      "route_completion": 0.8678,
+      "off_track": 0,
+      "max_lane_error_m": 0.1099,
+      "max_abs_slip_deg": 9.983
+    },
+    {
+      "track": "ring",
+      "use_dynamic": true,
+      "mu": 0.9,
+      "cruise_speed_mps": 1.35,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "off_track": 0,
+      "max_lane_error_m": 0.036,
+      "max_abs_slip_deg": 2.315
+    },
+    {
+      "track": "chicane",
+      "use_dynamic": true,
+      "mu": 0.65,
+      "cruise_speed_mps": 0.65,
+      "driving_score": 0.8678,
+      "route_completion": 0.8678,
+      "off_track": 0,
+      "max_lane_error_m": 0.1095,
+      "max_abs_slip_deg": 10.054
+    },
+    {
+      "track": "ring",
+      "use_dynamic": true,
+      "mu": 0.65,
+      "cruise_speed_mps": 1.35,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "off_track": 0,
+      "max_lane_error_m": 0.0368,
+      "max_abs_slip_deg": 2.468
+    },
+    {
+      "track": "chicane",
+      "use_dynamic": true,
+      "mu": 0.45,
+      "cruise_speed_mps": 0.65,
+      "driving_score": 0.8678,
+      "route_completion": 0.8678,
+      "off_track": 0,
+      "max_lane_error_m": 0.1095,
+      "max_abs_slip_deg": 10.042
+    },
+    {
+      "track": "ring",
+      "use_dynamic": true,
+      "mu": 0.45,
+      "cruise_speed_mps": 1.35,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "off_track": 0,
+      "max_lane_error_m": 0.0351,
+      "max_abs_slip_deg": 2.258
+    },
+    {
+      "track": "chicane",
+      "use_dynamic": true,
+      "mu": 0.35,
+      "cruise_speed_mps": 0.65,
+      "driving_score": 0.8684,
+      "route_completion": 0.8684,
+      "off_track": 0,
+      "max_lane_error_m": 0.1059,
+      "max_abs_slip_deg": 10.132
+    },
+    {
+      "track": "ring",
+      "use_dynamic": true,
+      "mu": 0.35,
+      "cruise_speed_mps": 1.35,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "off_track": 0,
+      "max_lane_error_m": 0.0352,
+      "max_abs_slip_deg": 2.077
+    },
+    {
+      "track": "chicane",
+      "use_dynamic": true,
+      "mu": 0.25,
+      "cruise_speed_mps": 0.65,
+      "driving_score": 0.8685,
+      "route_completion": 0.8685,
+      "off_track": 0,
+      "max_lane_error_m": 0.1056,
+      "max_abs_slip_deg": 10.125
+    },
+    {
+      "track": "ring",
+      "use_dynamic": true,
+      "mu": 0.25,
+      "cruise_speed_mps": 1.35,
+      "driving_score": 1.0,
+      "route_completion": 1.0,
+      "off_track": 0,
+      "max_lane_error_m": 0.0346,
+      "max_abs_slip_deg": 1.926
+    }
+  ]
+}

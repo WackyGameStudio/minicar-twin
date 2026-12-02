@@ -9,6 +9,7 @@
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
 #include "Serialization/JsonWriter.h"
+#include "Track/DynamicTraffic.h"
 #include "Track/MiniCarReferee.h"
 #include "Track/TrackAutopilot.h"
 #include "Track/TrackBuilder.h"
@@ -16,6 +17,7 @@
 #include "TwinBicycleModel.h"
 #include "TwinFrames.h"
 #include "TwinJson.h"
+#include "TwinScan2D.h"
 #include "Vehicle/MiniCarVehicleConfig.h"
 
 #if WITH_DEV_AUTOMATION_TESTS
@@ -376,6 +378,97 @@ bool FMiniCarRefereeTest::RunTest(const FString& Parameters)
 		TestTrue(TEXT("finished after violation"), Ref.bFinished);
 	}
 
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMiniCarScan2DTest, "MiniCarTwin.Sensors.Scan2DWallsAndHazard", TestFlags)
+
+bool FMiniCarScan2DTest::RunTest(const FString& Parameters)
+{
+	FMiniCarVehicleConfig Cfg;
+	FString Err;
+	if (!FMiniCarVehicleConfig::LoadFromFile(TwinPaths::ResolveProjectPath(VehicleConfig), Cfg, Err))
+	{
+		AddError(Err);
+		return false;
+	}
+	TestTrue(TEXT("vehicle config has lidar"), Cfg.bHasLidar);
+
+	TArray<FTwinScanObstacle> Obs;
+	// Box 1.50 m ahead of lidar mount (lidar at x=0.28 -> box center at x=1.78+0.05=1.83, half=0.05)
+	Obs.Add(FTwinScanObstacle::MakeBox(FVector2D(1.83, 0.0), FVector2D(0.05, 0.05), 0.0, 100));
+
+	FTwinLaserScan ScanA, ScanB;
+	TwinScan2D::Scan(Cfg.Lidar, FVector2D(0.0, 0.0), 0.0, Obs, Cfg.Lidar.RangeMax, 0, ScanA);
+	TwinScan2D::Scan(Cfg.Lidar, FVector2D(0.0, 0.0), 0.0, Obs, Cfg.Lidar.RangeMax, 0, ScanB);
+
+	TestEqual(TEXT("beam count"), ScanA.Ranges.Num(), Cfg.Lidar.NumBeams());
+	const int32 CenterBeam = ScanA.Ranges.Num() / 2;
+	TestTrue(TEXT("center beam hits hazard"), FMath::IsFinite(ScanA.Ranges[CenterBeam]));
+	TestEqual(TEXT("center beam range within 1 cm"), static_cast<double>(ScanA.Ranges[CenterBeam]), 1.50, 0.01);
+	TestEqual(TEXT("deterministic center beam"), ScanA.Ranges[CenterBeam], ScanB.Ranges[CenterBeam]);
+	return true;
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FMiniCarDynamicTrafficAndRefereeTest, "MiniCarTwin.Traffic.DynamicActorsAndRefereeVV", TestFlags)
+
+bool FMiniCarDynamicTrafficAndRefereeTest::RunTest(const FString& Parameters)
+{
+	FTrackDefinition Track;
+	if (!LoadRing(*this, Track))
+	{
+		return false;
+	}
+	const FTrackRoad& Road = Track.Roads[0];
+
+	const FString ScenarioJson = TEXT(
+		"{\"target_distance_m\":10.0,\"npcs\":["
+		"{\"id\":\"lead\",\"kind\":\"lead_vehicle\",\"s\":2.0,\"lateral\":-0.20,\"speed\":0.40,\"target_speed\":0.0,\"trigger_dist\":2.5,\"brake_decel\":2.0},"
+		"{\"id\":\"ped\",\"kind\":\"pedestrian\",\"s\":4.0,\"lateral_start\":-0.55,\"lateral_end\":0.45,\"cross_speed\":0.50,\"trigger_dist\":3.0},"
+		"{\"id\":\"cutin\",\"kind\":\"cut_in_vehicle\",\"s\":5.2,\"lateral_start\":0.20,\"lateral_end\":-0.20,\"speed\":0.40,\"merge_duration\":1.0,\"trigger_dist\":4.0}"
+		"]}"
+	);
+
+	FDynamicTrafficManager Traffic;
+	Traffic.Reset(Track, ScenarioJson);
+	TestEqual(TEXT("3 npcs loaded"), Traffic.GetActors().Num(), 3);
+
+	FMiniCarBody Body;
+	FTwinVehicleState Ego{0.0, 0.0, 0.0, 0.60, 0.0};
+	const FTrackPose2D EgoStart = Road.PoseAt(0.50).Offset(-0.20);
+	Ego.X = EgoStart.X; Ego.Y = EgoStart.Y; Ego.Yaw = EgoStart.Heading;
+
+	FMiniCarReferee Ref;
+	Ref.Reset(Track, Ego, 10.0);
+
+	TArray<FTrackPose2D> EmptyHazards;
+	TArray<FTrackPose2D> NpcPoses;
+	TArray<FVector2D> NpcSizes;
+	TArray<double> NpcSpeeds;
+
+	// Step ego near s=2.6m (triggers all 3 NPCs within trigger_dist)
+	for (int32 i = 0; i < 30; ++i)
+	{
+		const double S = 0.50 + i * 0.07;
+		const FTrackPose2D P = Road.PoseAt(S).Offset(-0.20);
+		Ego.X = P.X; Ego.Y = P.Y; Ego.Yaw = P.Heading;
+		Ego.Speed = (i < 15) ? 0.60 : FMath::Max(0.0, 0.60 - (i - 15) * 0.04);
+		Traffic.Step(Track, Ego, Ref.SimTime, 0.05);
+		Traffic.GetColliderData(NpcPoses, NpcSizes, NpcSpeeds);
+		Ref.StepWithTraffic(Track, Ego, Body, TEXT("green"), EmptyHazards, NpcPoses, NpcSizes, NpcSpeeds, 0.05);
+	}
+
+	const TArray<FDynamicNpcActor>& Actors = Traffic.GetActors();
+	TestTrue(TEXT("lead vehicle triggered & slowed"), Actors[0].bTriggered && Actors[0].SpeedMps < 0.40);
+	TestTrue(TEXT("pedestrian triggered & moved laterally"), Actors[1].bTriggered && Actors[1].LateralM > -0.50);
+	TestTrue(TEXT("cutin triggered & merged toward right lane"), Actors[2].bTriggered && Actors[2].LateralM < 0.20);
+	TestTrue(TEXT("driving score bounded (0,1]"), Ref.DrivingScore > 0.0 && Ref.DrivingScore <= 1.0);
+	TestTrue(TEXT("min clearance finite"), Ref.MinClearanceM < 90.0);
+	TestTrue(TEXT("comfort jerk recorded"), Ref.MaxAbsJerk > 0.0);
+
+	const FString Metrics = Ref.BuildMetricsJson(Ego, Actors, 0.0, 42, 30);
+	TestTrue(TEXT("metrics json contains driving_score"), Metrics.Contains(TEXT("driving_score")));
+	TestTrue(TEXT("metrics json contains min_ttc_s"), Metrics.Contains(TEXT("min_ttc_s")));
 	return true;
 }
 

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
+#include "Track/DynamicTraffic.h"
 #include "Track/MiniCarReferee.h"
 #include "Vehicle/MiniCarPawn.h"
 #include "MiniCarGameMode.generated.h"
@@ -37,8 +38,14 @@ private:
 	void HandleScreenshot(int32 Width, int32 Height, const TArray<FColor>& Colors);
 
 	FMiniCarReferee Referee;
+	FDynamicTrafficManager Traffic;
 	bool bTrafficCycleMode = false;
 	double TrafficCycleSwitchSec = 5.0;
+	double LidarNoiseStdM = 0.0;
+	double LidarDropoutProb = 0.0;
+	double ImuNoiseStd = 0.0;
+	int32 EpisodeSeed = 0;
+	int32 StepCounter = 0;
 
 	TArray<EMiniCarView> ShotViews;
 	FString ShotDir;

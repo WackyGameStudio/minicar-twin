@@ -1,0 +1,20 @@
+{
+  "train_dr_e6_counts": {
+    "train": 685,
+    "val": 115
+  },
+  "total_frames": 800,
+  "e6_capture": {
+    "frames": 200,
+    "degraded_frames": 67,
+    "occluded_filtered": 0,
+    "class_counts": {
+      "traffic_light_red": 24,
+      "traffic_light_green": 9,
+      "sign_stop": 74,
+      "hazard": 116
+    }
+  },
+  "overlap_with_val_holdout": 0,
+  "overlap_with_final_holdout": 0
+}

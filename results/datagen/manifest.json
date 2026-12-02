@@ -1,47 +1,62 @@
 {
   "train_base": {
-    "frames": 240,
+    "frames": 600,
     "seed": 101,
     "class_counts": {
-      "traffic_light_red": 36,
-      "traffic_light_green": 31,
-      "sign_stop": 54,
-      "hazard": 100
+      "traffic_light_red": 123,
+      "traffic_light_green": 133,
+      "sign_stop": 135,
+      "hazard": 258
     },
     "rgb_mean_luma_range": [
-      125.64,
-      162.93
+      126.75,
+      161.48
     ],
-    "dataset_sha256": "657027b2797708cdbfc2d12c65f7fc85bc1f8bae07475b9c8e8bbf1c32c42f85"
+    "dataset_sha256": "e2c1246e357f087cd3fe91d26883c4885ae0eb676fa8f34df65c62edca51cc4b"
   },
   "train_dr": {
-    "frames": 340,
+    "frames": 600,
     "seed": 202,
     "class_counts": {
-      "traffic_light_red": 45,
-      "traffic_light_green": 44,
-      "sign_stop": 79,
-      "hazard": 117
+      "traffic_light_red": 129,
+      "traffic_light_green": 128,
+      "sign_stop": 127,
+      "hazard": 235
     },
     "rgb_mean_luma_range": [
-      73.69,
-      179.16
+      76.71,
+      189.26
     ],
-    "dataset_sha256": "93bf59a6facb7d48f43ea3457c79fda7650706e3b252676958fe7c9a2760b49a"
+    "dataset_sha256": "c439b818be2da44f1e42a311a650740ca538efec66b14cb13bf5ad205036783a"
   },
-  "holdout_eval": {
-    "frames": 120,
+  "val_holdout": {
+    "frames": 300,
     "seed": 303,
     "class_counts": {
-      "traffic_light_red": 14,
-      "traffic_light_green": 10,
-      "sign_stop": 32,
-      "hazard": 46
+      "traffic_light_red": 65,
+      "traffic_light_green": 65,
+      "sign_stop": 65,
+      "hazard": 115
     },
     "rgb_mean_luma_range": [
-      75.75,
-      151.07
+      73.58,
+      162.02
     ],
-    "dataset_sha256": "b5608d2c21a38e757e4bc877350e5f8d5ff7a9c8b9dd8682bbb099c05b0d5565"
+    "dataset_sha256": "977b7014e4ac7f06b5b7b8c61d2c92ed44ed967265dabd85c703cd272eba5fc5"
+  },
+  "final_holdout": {
+    "frames": 300,
+    "seed": 404,
+    "class_counts": {
+      "traffic_light_red": 64,
+      "traffic_light_green": 64,
+      "sign_stop": 71,
+      "hazard": 109
+    },
+    "rgb_mean_luma_range": [
+      82.34,
+      169.12
+    ],
+    "dataset_sha256": "e63d741c1947599fd254568349543f0d570926613cd48c3885f9b88f2378f20e"
   }
 }

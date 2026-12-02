@@ -1,0 +1,62 @@
+{
+  "val_holdout_clean": {
+    "total_frames": 300,
+    "hard_frames": 144,
+    "fn_count": 44,
+    "fp_count": 25,
+    "low_iou_count": 2,
+    "low_conf_count": 109,
+    "by_class": {
+      "traffic_light_red": 17,
+      "traffic_light_green": 4,
+      "sign_stop": 64,
+      "hazard": 95
+    },
+    "by_ev": {
+      "dark_high_ev": 35,
+      "mid_ev": 72,
+      "bright_low_ev": 37
+    },
+    "by_pitch": {
+      "shallow": 34,
+      "mid": 75,
+      "steep": 35
+    },
+    "by_scale": {
+      "small_far": 41,
+      "mid": 94,
+      "large_near": 9
+    }
+  },
+  "val_holdout_degraded_probe": {
+    "total_frames": 300,
+    "hard_frames": 237,
+    "fn_count": 91,
+    "fp_count": 3,
+    "low_iou_count": 85,
+    "low_conf_count": 178,
+    "by_class": {
+      "traffic_light_red": 97,
+      "traffic_light_green": 90,
+      "sign_stop": 68,
+      "hazard": 102
+    },
+    "by_ev": {
+      "dark_high_ev": 64,
+      "mid_ev": 112,
+      "bright_low_ev": 61
+    },
+    "by_pitch": {
+      "shallow": 61,
+      "mid": 117,
+      "steep": 59
+    },
+    "by_scale": {
+      "small_far": 52,
+      "mid": 180,
+      "large_near": 5
+    }
+  },
+  "cluster_source": "clean",
+  "planned_e6_frames": 200
+}

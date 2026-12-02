@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 import math
+import struct
 from typing import Any
 
 from builtin_interfaces.msg import Time
@@ -10,8 +12,13 @@ from geometry_msgs.msg import TransformStamped, Twist
 from nav_msgs.msg import Odometry
 import rclpy
 from rclpy.node import Node
-from sensor_msgs.msg import CameraInfo, Image
+from sensor_msgs.msg import CameraInfo, Image, Imu, LaserScan
 from tf2_ros import TransformBroadcaster
+
+try:
+    from rosgraph_msgs.msg import Clock
+except ImportError:  # pragma: no cover
+    Clock = None
 
 
 def sim_time_to_msg(sim_time_s: float) -> Time:
@@ -122,6 +129,9 @@ class MiniCarBridgeNode(Node):
         self._odom_pub = self.create_publisher(Odometry, "/odom", 10)
         self._img_pub = self.create_publisher(Image, "/camera/image_raw", 10)
         self._info_pub = self.create_publisher(CameraInfo, "/camera/camera_info", 10)
+        self._scan_pub = self.create_publisher(LaserScan, "/scan", 10)
+        self._imu_pub = self.create_publisher(Imu, "/imu", 10)
+        self._clock_pub = self.create_publisher(Clock, "/clock", 10) if Clock is not None else None
         self._tf_broadcaster = TransformBroadcaster(self)
         self._cmd_sub = self.create_subscription(Twist, "/cmd_vel", self._on_cmd_vel, 10)
         self._timer = self.create_timer(1.0 / max(1.0, self._step_hz), self._on_timer)
@@ -135,14 +145,28 @@ class MiniCarBridgeNode(Node):
         self.step_once()
 
     def step_once(self) -> Any:
-        obs = self._client.step_and_observe(
-            speed_mps=self._cmd_speed,
-            steer_rad=self._cmd_steer,
-            num_steps=self._substeps,
-            capture_camera=True,
-        )
+        try:
+            obs = self._client.step_and_observe(
+                speed_mps=self._cmd_speed,
+                steer_rad=self._cmd_steer,
+                num_steps=self._substeps,
+                capture_camera=True,
+                capture_scan=True,
+            )
+        except TypeError:
+            obs = self._client.step_and_observe(
+                speed_mps=self._cmd_speed,
+                steer_rad=self._cmd_steer,
+                num_steps=self._substeps,
+                capture_camera=True,
+            )
         odom = obs_to_odom_msg(obs)
         self._odom_pub.publish(odom)
+
+        if self._clock_pub is not None and Clock is not None:
+            clk = Clock()
+            clk.clock = sim_time_to_msg(obs.sim_time)
+            self._clock_pub.publish(clk)
 
         tf_msg = TransformStamped()
         tf_msg.header = odom.header
@@ -156,6 +180,38 @@ class MiniCarBridgeNode(Node):
         if img is not None:
             self._img_pub.publish(img)
             self._info_pub.publish(build_camera_info_msg(obs.sim_time, img.width, img.height))
+
+        scan_count = int(getattr(obs, "scan_count", 0))
+        scan_bytes = getattr(obs, "scan_ranges_f32", b"")
+        if scan_count > 0 and len(scan_bytes) >= scan_count * 4:
+            ranges = list(struct.unpack(f"<{scan_count}f", scan_bytes[: scan_count * 4]))
+            scan = LaserScan()
+            scan.header.stamp = sim_time_to_msg(obs.sim_time)
+            scan.header.frame_id = "laser_link"
+            scan.angle_min = math.radians(-135.0)
+            scan.angle_max = math.radians(135.0)
+            scan.angle_increment = math.radians(270.0 / max(1, scan_count - 1))
+            scan.range_min = 0.05
+            scan.range_max = 8.0
+            scan.ranges = ranges
+            self._scan_pub.publish(scan)
+
+        metrics_raw = getattr(obs, "metrics_json", "")
+        if metrics_raw:
+            try:
+                m = json.loads(metrics_raw)
+            except ValueError:
+                m = {}
+            if isinstance(m, dict):
+                imu = Imu()
+                imu.header.stamp = sim_time_to_msg(obs.sim_time)
+                imu.header.frame_id = "imu_link"
+                imu.orientation = odom.pose.pose.orientation
+                imu.angular_velocity.z = float(m.get("imu_yaw_rate", 0.0))
+                imu.linear_acceleration.x = float(m.get("imu_ax", 0.0))
+                imu.linear_acceleration.y = float(m.get("imu_ay", 0.0))
+                imu.linear_acceleration.z = 9.81
+                self._imu_pub.publish(imu)
         return obs
 
 
